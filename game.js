@@ -37,9 +37,26 @@
       if (code === 'KeyP') togglePause();
       if (code === 'KeyR') resetGame();
       if (code === 'KeyE') tryInteractNode();
-      if (code === 'Space' && !state.paused) triggerJump();
+      if (code === 'Space' && !state.paused) togglePrimaryTube();
     }
     keys.add(code);
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (!state || state.paused) return;
+    const rect = canvas.getBoundingClientRect();
+    const wx = (e.clientX - rect.left - offsetX) / viewScale;
+    const wy = (e.clientY - rect.top - offsetY) / viewScale;
+    const primary = state.nodes[0];
+    // Hit test the first barometric tube column and plinth
+    const hitTube =
+      wx >= primary.x - 44 &&
+      wx <= primary.x + 44 &&
+      wy >= primary.y - 170 &&
+      wy <= primary.y + 32;
+    if (hitTube) {
+      togglePrimaryTube();
+    }
   });
 
   window.addEventListener('keyup', (e) => {
@@ -131,8 +148,9 @@
           label: 'Node A · West Tube',
           x: 345,
           y: 445,
-          pressure: 0.62,
-          targetPressure: 0.65,
+          active: false,
+          pressure: 0.32,
+          targetPressure: 0.32,
           phase: 0.4,
           pulse: 0,
           cooldown: 0,
@@ -217,6 +235,22 @@
         life: 1,
       });
     }
+  }
+
+  function togglePrimaryTube() {
+    const node = state.nodes[0];
+    node.active = !node.active;
+    node.targetPressure = node.active ? 0.78 : 0.24;
+    node.pulse = 1;
+    spawnFootPuff(node.x, node.y + 8, node.active ? 10 : 4);
+    if (node.active) {
+      state.score += 25;
+      state.stability = Math.min(100, state.stability + 6);
+      showToast(`${node.label} ACTIVATED`, 1.4);
+    } else {
+      showToast(`${node.label} DEACTIVATED`, 1.4);
+    }
+    updateHUD();
   }
 
   function tryInteractNode() {
@@ -585,12 +619,13 @@
     ctx.quadraticCurveTo((node.x + shaft.x) * 0.5, shaft.y + 48, shaft.x, shaft.y + 4);
     ctx.stroke();
 
-    const pulseAlpha = 0.25 + node.pressure * 0.45 + node.pulse * 0.3;
+    const isActive = node.active !== false;
+    const pulseAlpha = isActive ? 0.35 + node.pressure * 0.45 + node.pulse * 0.3 : 0.14;
     ctx.strokeStyle = color;
     ctx.globalAlpha = Math.min(1, pulseAlpha);
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = isActive ? 3 : 1.6;
     ctx.setLineDash([10, 12]);
-    ctx.lineDashOffset = -state.worldTime * 38;
+    ctx.lineDashOffset = isActive ? -state.worldTime * 48 : 0;
     ctx.beginPath();
     ctx.moveTo(node.x, node.y + 4);
     ctx.quadraticCurveTo((node.x + shaft.x) * 0.5, shaft.y + 48, shaft.x, shaft.y + 4);
@@ -797,10 +832,28 @@
     ctx.fillRect(node.x - 22, node.y - 24, 44, 10);
 
     // Top glyph finial
-    ctx.fillStyle = node.color;
+    const isActive = node.active !== false;
+    ctx.fillStyle = isActive ? node.color : 'rgba(200, 180, 150, 0.4)';
     ctx.font = '700 16px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(node.glyph, node.x, tubeTop - 16);
+
+    // Active / Offline status indicator under plinth for primary tube
+    if (node.id === 'WEST') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(24, 17, 13, 0.85)';
+      ctx.strokeStyle = isActive ? node.color : 'rgba(180, 150, 115, 0.4)';
+      ctx.lineWidth = 1.2;
+      roundRect(ctx, node.x - 42, node.y + 18, 84, 19, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isActive ? node.color : '#c2aa86';
+      ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isActive ? 'ACTIVE' : 'OFFLINE', node.x, node.y + 31);
+      ctx.restore();
+    }
 
     // Prompt when player is nearby
     if (isNear) {
