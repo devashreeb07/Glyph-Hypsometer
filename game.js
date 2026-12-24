@@ -67,6 +67,28 @@
       }
     }
 
+    // Check anchor pads if a node is currently selected for repositioning
+    if (state.selectedNodeIndex !== null) {
+      for (let i = 0; i < state.anchors.length; i++) {
+        const a = state.anchors[i];
+        const dx = wx - a.x;
+        const dy = wy - a.y;
+        if (Math.hypot(dx, dy) < 42 && !isAnchorOccupied(i)) {
+          repositionNode(state.selectedNodeIndex, i);
+          state.selectedNodeIndex = null;
+          return;
+        }
+      }
+    }
+
+    // Hit test Node B for selection
+    const nodeB = state.nodes[1];
+    if (wx >= nodeB.x - 44 && wx <= nodeB.x + 44 && wy >= nodeB.y - 170 && wy <= nodeB.y + 32) {
+      state.selectedNodeIndex = state.selectedNodeIndex === 1 ? null : 1;
+      showToast(state.selectedNodeIndex === 1 ? `${nodeB.label} selected — click a floor pad to move` : 'Selection cleared', 1.6);
+      return;
+    }
+
     const primary = state.nodes[0];
     // Hit test the first barometric tube column and plinth
     const hitTube =
@@ -75,7 +97,13 @@
       wy >= primary.y - 170 &&
       wy <= primary.y + 32;
     if (hitTube) {
-      togglePrimaryTube();
+      if (state.selectedNodeIndex === 0) {
+        state.selectedNodeIndex = null;
+        togglePrimaryTube();
+      } else {
+        state.selectedNodeIndex = 0;
+        togglePrimaryTube();
+      }
     }
   });
 
@@ -161,6 +189,16 @@
         stepTimer: 0,
         radius: 18,
       },
+      // Repositionable measurement anchor pads on the court floor
+      anchors: [
+        { id: 'W1', label: 'West High', x: 345, y: 445, pressureBias: 0.04 },
+        { id: 'W2', label: 'West Mid', x: 295, y: 535, pressureBias: 0.0 },
+        { id: 'W3', label: 'West Low', x: 420, y: 585, pressureBias: -0.06 },
+        { id: 'E1', label: 'East High', x: 935, y: 445, pressureBias: 0.04 },
+        { id: 'E2', label: 'East Mid', x: 985, y: 535, pressureBias: 0.0 },
+        { id: 'E3', label: 'East Low', x: 860, y: 585, pressureBias: -0.06 },
+      ],
+      selectedNodeIndex: null,
       // Two barometric tube nodes placed symmetrically on the court
       nodes: [
         {
@@ -258,6 +296,23 @@
     }));
 
     footPuffs = [];
+  }
+
+  function isAnchorOccupied(anchorIndex) {
+    const a = state.anchors[anchorIndex];
+    return state.nodes.some((n) => Math.hypot(n.x - a.x, n.y - a.y) < 12);
+  }
+
+  function repositionNode(nodeIndex, anchorIndex) {
+    const node = state.nodes[nodeIndex];
+    const anchor = state.anchors[anchorIndex];
+    if (!node || !anchor) return;
+    node.x = anchor.x;
+    node.y = anchor.y;
+    node.targetPressure = Math.max(0.08, Math.min(0.95, node.targetPressure + anchor.pressureBias));
+    node.pulse = 1;
+    spawnFootPuff(anchor.x, anchor.y + 8, 9);
+    showToast(`Moved ${node.label} → ${anchor.label}`, 1.6);
   }
 
   function selectShaft(index) {
@@ -702,6 +757,31 @@
     ctx.lineTo(bl.x, bl.y);
     ctx.closePath();
     ctx.stroke();
+
+    // Repositionable measurement anchor pads on the court floor
+    for (let i = 0; i < state.anchors.length; i++) {
+      const a = state.anchors[i];
+      const occupied = isAnchorOccupied(i);
+      const highlight = state.selectedNodeIndex !== null && !occupied;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(a.x, a.y + 6, 30, 12, 0, 0, Math.PI * 2);
+      ctx.fillStyle = highlight ? 'rgba(88, 196, 184, 0.22)' : 'rgba(42, 26, 16, 0.32)';
+      ctx.fill();
+      ctx.strokeStyle = highlight ? '#72f2bd' : occupied ? 'rgba(212, 166, 86, 0.5)' : 'rgba(212, 166, 86, 0.32)';
+      ctx.lineWidth = highlight ? 2.4 : 1.5;
+      ctx.setLineDash(highlight ? [] : [5, 5]);
+      ctx.stroke();
+
+      if (highlight) {
+        ctx.fillStyle = 'rgba(245, 230, 204, 0.85)';
+        ctx.font = '700 9px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(a.label.toUpperCase(), a.x, a.y + 28);
+      }
+      ctx.restore();
+    }
 
     // Engraved pressure conduits connecting the two nodes to the central shaft
     drawConduitLine(state.nodes[0], state.shaft, state.nodes[0].color);
