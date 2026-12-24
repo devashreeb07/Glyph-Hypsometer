@@ -288,7 +288,7 @@
       ebbStrength: 0.032,
       tideMode: 'EBB',
       tideTimer: 0,
-      tideCycleSeconds: 18,
+      tideCycleSeconds: 12,
       // Active shaft pointer & target (synced by selectShaft)
       shaft: null,
       // Phase 5/6: Hypsometer elevation measurement between Node A and Node B
@@ -546,7 +546,8 @@
     ) {
       state.shaft.completed = true;
       state.measurementSuccess = true;
-      state.score += 500;
+      const syncBonus = 150;
+      state.score += 500 + syncBonus;
       state.stability = 100;
       state.nodes[0].pulse = 1;
       state.nodes[1].pulse = 1;
