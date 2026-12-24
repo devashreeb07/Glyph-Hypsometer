@@ -43,6 +43,87 @@ body {
   height: 100%;
 }
 
+/* Welcome Screen (Phase 0.1) */
+.welcome-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 42%, rgba(30, 20, 14, 0.25), rgba(18, 12, 8, 0.72));
+  backdrop-filter: blur(3px);
+  transition: opacity 320ms ease, visibility 320ms ease;
+}
+
+.welcome-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.welcome-card {
+  max-width: 560px;
+  padding: 40px 44px;
+  text-align: center;
+  background: rgba(24, 17, 13, 0.84);
+  border: 1px solid rgba(212, 166, 86, 0.55);
+  border-radius: 14px;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 232, 194, 0.2);
+}
+
+.welcome-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  color: var(--glyph-teal);
+  margin-bottom: 12px;
+}
+
+.welcome-title {
+  font-size: clamp(30px, 5vw, 48px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+  color: var(--sand-light);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+  margin-bottom: 16px;
+}
+
+.welcome-subtitle {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  margin-bottom: 28px;
+}
+
+.start-btn {
+  display: inline-block;
+  padding: 14px 36px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #1a120d;
+  background: linear-gradient(135deg, #f2c97d, #c99242);
+  border: 1px solid #f7dfa9;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(212, 166, 86, 0.35);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+
+.start-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(212, 166, 86, 0.5);
+  filter: brightness(1.06);
+}
+
+.start-btn:active {
+  transform: translateY(0);
+}
+
 /* HUD */
 .hud {
   position: fixed;

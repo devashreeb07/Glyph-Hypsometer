@@ -10,6 +10,18 @@
   <div id="app">
     <canvas id="gameCanvas" aria-label="Glyph Hypsometer Sandstone Monolith Court"></canvas>
 
+    <!-- Phase 0.1: Welcome Screen Overlay -->
+    <div id="welcomeScreen" class="welcome-screen" role="dialog" aria-labelledby="welcomeTitle">
+      <div class="welcome-card">
+        <p class="welcome-eyebrow">BAROMETRIC SURVEY · MONOLITH COURT</p>
+        <h1 id="welcomeTitle" class="welcome-title">GLYPH HYPSOMETER</h1>
+        <p class="welcome-subtitle">
+          Balance twin barometric tubes, endure reversing tides and desert gusts, and measure every vertical shaft in sequence.
+        </p>
+        <button id="startGameBtn" class="start-btn" type="button">START GAME</button>
+      </div>
+    </div>
+
     <!-- Basic HUD: Score, Timer, Stability -->
     <header class="hud" aria-label="Game HUD">
       <div class="hud-card hud-score">

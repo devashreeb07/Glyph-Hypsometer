@@ -17,6 +17,17 @@
   const tideEl = document.getElementById('tideValue');
   const elevationCardEl = document.querySelector('.hud-elevation');
   const statusToastEl = document.getElementById('statusToast');
+  const welcomeScreenEl = document.getElementById('welcomeScreen');
+  const startGameBtn = document.getElementById('startGameBtn');
+
+  if (startGameBtn) {
+    startGameBtn.addEventListener('click', () => {
+      if (!state) return;
+      state.started = true;
+      if (welcomeScreenEl) welcomeScreenEl.classList.add('hidden');
+      showToast('Monolith Court Ready · Measure Shaft I → II → III', 2.4);
+    });
+  }
 
   // --- World Coordinate Space (logical units, scaled responsively to viewport) ---
   const WORLD = {
@@ -178,6 +189,7 @@
       score: 0,
       elapsedTime: 0,
       stability: 100,
+      started: false,
       paused: false,
       worldTime: 0,
       player: {
@@ -472,7 +484,7 @@
       }
     }
 
-    if (state.paused || state.gameOver || state.victory) return;
+    if (state.paused || !state.started || state.gameOver || state.victory) return;
 
     state.elapsedTime += dt;
     state.timeRemaining = Math.max(0, state.timeRemaining - dt);
