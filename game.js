@@ -46,6 +46,10 @@
     keys.delete(e.code);
   });
 
+  window.addEventListener('blur', () => {
+    keys.clear();
+  });
+
   // --- Canvas Sizing ---
   let viewScale = 1;
   let offsetX = 0;
@@ -345,10 +349,27 @@
       p.walkCycle *= 0.85;
     }
 
-    // Constrain to sandstone court trapezoid
-    p.y = Math.max(WORLD.court.top + 34, Math.min(WORLD.court.bottom - 18, p.y));
+    // Constrain to sandstone court trapezoid and cancel velocity into walls
+    const minY = WORLD.court.top + 34;
+    const maxY = WORLD.court.bottom - 18;
+    if (p.y < minY) {
+      p.y = minY;
+      if (p.vy < 0) p.vy = 0;
+    } else if (p.y > maxY) {
+      p.y = maxY;
+      if (p.vy > 0) p.vy = 0;
+    }
+
     const halfW = getCourtHalfWidthAtY(p.y) - 34;
-    p.x = Math.max(WORLD.court.centerX - halfW, Math.min(WORLD.court.centerX + halfW, p.x));
+    const minX = WORLD.court.centerX - halfW;
+    const maxX = WORLD.court.centerX + halfW;
+    if (p.x < minX) {
+      p.x = minX;
+      if (p.vx < 0) p.vx = 0;
+    } else if (p.x > maxX) {
+      p.x = maxX;
+      if (p.vx > 0) p.vx = 0;
+    }
 
     // Gentle push away from the vertical shaft rim so player can inspect it without falling in
     const dxShaft = (p.x - state.shaft.x) / (state.shaft.rx + 18);
