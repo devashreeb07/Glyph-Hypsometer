@@ -11,6 +11,9 @@
   const stabilityTrackEl = document.querySelector('.stability-track');
   const pressureEl = document.getElementById('pressureValue');
   const pressureFillEl = document.getElementById('pressureFill');
+  const elevationEl = document.getElementById('elevationValue');
+  const targetElevationEl = document.getElementById('targetElevationValue');
+  const elevationCardEl = document.querySelector('.hud-elevation');
   const statusToastEl = document.getElementById('statusToast');
 
   // --- World Coordinate Space (logical units, scaled responsively to viewport) ---
@@ -181,6 +184,11 @@
         ry: 28,
         depthPulse: 0,
       },
+      // Phase 5: Hypsometer elevation measurement between Node A and Node B
+      elevationDiff: 0,
+      targetElevation: 25,
+      targetTolerance: 2,
+      measurementSuccess: false,
     };
   }
 
@@ -333,6 +341,20 @@
       if (node.cooldown > 0) node.cooldown = Math.max(0, node.cooldown - dt);
     }
 
+    // Calculate live elevation difference between the two connected hypsometer nodes
+    state.elevationDiff = Math.round(Math.abs(state.nodes[0].pressure - state.nodes[1].pressure) * 100);
+    if (
+      !state.measurementSuccess &&
+      Math.abs(state.elevationDiff - state.targetElevation) <= state.targetTolerance
+    ) {
+      state.measurementSuccess = true;
+      state.score += 500;
+      state.stability = 100;
+      state.nodes[0].pulse = 1;
+      state.nodes[1].pulse = 1;
+      showToast(`SUCCESS! Target Elevation Reached: Δh = ${state.elevationDiff} m  +500`, 4.0);
+    }
+
     // Shaft ambient pulse
     state.shaft.depthPulse = (Math.sin(state.worldTime * 2.0) + 1) * 0.5;
 
@@ -481,6 +503,12 @@
     const pressurePct = Math.round(state.nodes[0].pressure * 100);
     if (pressureEl) pressureEl.textContent = `${pressurePct}%`;
     if (pressureFillEl) pressureFillEl.style.width = `${pressurePct}%`;
+
+    if (elevationEl) elevationEl.textContent = `${state.elevationDiff} m`;
+    if (targetElevationEl) targetElevationEl.textContent = `${state.targetElevation} m`;
+    if (elevationCardEl) {
+      elevationCardEl.classList.toggle('matched', state.measurementSuccess);
+    }
 
     stabilityFillEl.classList.remove('warning', 'critical');
     if (pct < 35) {
