@@ -77,8 +77,17 @@ body {
   align-items: center;
 }
 
+.hud-pressure,
 .hud-stability {
-  min-width: 210px;
+  min-width: 195px;
+}
+
+.pressure-fill {
+  height: 100%;
+  width: 32%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b9c92, #7be4d8);
+  transition: width 80ms linear;
 }
 
 .hud-stability-header {

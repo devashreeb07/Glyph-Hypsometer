@@ -22,6 +22,16 @@
         <span id="timerValue" class="hud-value">00:00</span>
       </div>
 
+      <div class="hud-card hud-pressure">
+        <div class="hud-stability-header">
+          <span class="hud-label">TUBE A PRESSURE</span>
+          <span id="pressureValue" class="hud-value hud-value-sm">32%</span>
+        </div>
+        <div class="stability-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="32">
+          <div id="pressureFill" class="pressure-fill"></div>
+        </div>
+      </div>
+
       <div class="hud-card hud-stability">
         <div class="hud-stability-header">
           <span class="hud-label">STABILITY</span>
@@ -38,11 +48,12 @@
 
     <!-- Minimal Bottom Controls Bar -->
     <footer class="controls-bar">
-      <span class="phase-badge">PHASE 3 · TUBE ACTIVATION</span>
+      <span class="phase-badge">PHASE 4 · PRESSURE ADJUSTMENT</span>
       <span class="controls-hint">
-        <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move &nbsp;·&nbsp;
+        <kbd>WASD</kbd>/<kbd>←→</kbd> Move &nbsp;·&nbsp;
+        <kbd>↑</kbd>/<kbd>↓</kbd> Adjust Pressure &nbsp;·&nbsp;
         <kbd>Space</kbd>/<kbd>Click</kbd> Toggle Tube A &nbsp;·&nbsp;
-        <kbd>E</kbd> Attune Node &nbsp;·&nbsp;
+        <kbd>E</kbd> Attune &nbsp;·&nbsp;
         <kbd>P</kbd> Pause &nbsp;·&nbsp;
         <kbd>R</kbd> Reset
       </span>

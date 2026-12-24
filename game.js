@@ -9,6 +9,8 @@
   const stabilityEl = document.getElementById('stabilityValue');
   const stabilityFillEl = document.getElementById('stabilityFill');
   const stabilityTrackEl = document.querySelector('.stability-track');
+  const pressureEl = document.getElementById('pressureValue');
+  const pressureFillEl = document.getElementById('pressureFill');
   const statusToastEl = document.getElementById('statusToast');
 
   // --- World Coordinate Space (logical units, scaled responsively to viewport) ---
@@ -310,6 +312,18 @@
     const driftRate = 0.45 + pressureDiff * 1.4;
     state.stability = Math.max(12, state.stability - driftRate * dt);
 
+    // Adjust Tube A pressure smoothly using Up / Down arrow keys
+    const primaryNode = state.nodes[0];
+    const pressureAdjustRate = 0.55;
+    if (keys.has('ArrowUp')) {
+      primaryNode.targetPressure = Math.min(0.98, primaryNode.targetPressure + pressureAdjustRate * dt);
+      primaryNode.pulse = Math.max(primaryNode.pulse, 0.28);
+    }
+    if (keys.has('ArrowDown')) {
+      primaryNode.targetPressure = Math.max(0.05, primaryNode.targetPressure - pressureAdjustRate * dt);
+      primaryNode.pulse = Math.max(primaryNode.pulse, 0.28);
+    }
+
     // Update barometric tube nodes
     for (const node of state.nodes) {
       node.phase += dt * 1.3;
@@ -463,6 +477,10 @@
     stabilityEl.textContent = `${pct}%`;
     stabilityFillEl.style.width = `${pct}%`;
     stabilityTrackEl.setAttribute('aria-valuenow', String(pct));
+
+    const pressurePct = Math.round(state.nodes[0].pressure * 100);
+    if (pressureEl) pressureEl.textContent = `${pressurePct}%`;
+    if (pressureFillEl) pressureFillEl.style.width = `${pressurePct}%`;
 
     stabilityFillEl.classList.remove('warning', 'critical');
     if (pct < 35) {
