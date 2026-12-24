@@ -107,6 +107,19 @@ body {
   color: #72f2bd;
 }
 
+.hud-tide {
+  min-width: 128px;
+  align-items: center;
+}
+
+.tide-ebb {
+  color: #7be4d8;
+}
+
+.tide-flood {
+  color: #f2a447;
+}
+
 .hud-pressure,
 .hud-stability {
   min-width: 195px;

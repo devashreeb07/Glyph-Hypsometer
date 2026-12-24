@@ -14,6 +14,7 @@
   const elevationEl = document.getElementById('elevationValue');
   const targetElevationEl = document.getElementById('targetElevationValue');
   const balanceStatusEl = document.getElementById('balanceStatus');
+  const tideEl = document.getElementById('tideValue');
   const elevationCardEl = document.querySelector('.hud-elevation');
   const statusToastEl = document.getElementById('statusToast');
 
@@ -716,6 +717,13 @@
     }
     if (elevationCardEl) {
       elevationCardEl.classList.toggle('matched', state.measurementSuccess);
+    }
+
+    if (tideEl) {
+      const secsLeft = Math.max(0, Math.ceil(state.tideCycleSeconds - state.tideTimer));
+      tideEl.textContent = `${state.tideMode} · ${secsLeft}s`;
+      tideEl.classList.toggle('tide-flood', state.tideMode === 'FLOOD');
+      tideEl.classList.toggle('tide-ebb', state.tideMode !== 'FLOOD');
     }
 
     stabilityFillEl.classList.remove('warning', 'critical');
