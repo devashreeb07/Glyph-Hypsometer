@@ -289,6 +289,10 @@
       tideMode: 'EBB',
       tideTimer: 0,
       tideCycleSeconds: 12,
+      // Phase 16: Eroding desert wind system
+      windState: 'CALM', // CALM -> WARNING -> GUST
+      windTimer: 0,
+      windStrength: 0,
       // Active shaft pointer & target (synced by selectShaft)
       shaft: null,
       // Phase 5/6: Hypsometer elevation measurement between Node A and Node B
@@ -479,6 +483,26 @@
       return;
     }
 
+    // Phase 16: Eroding desert wind cycle (CALM -> WARNING -> GUST)
+    state.windTimer += dt;
+    if (state.windState === 'CALM' && state.windTimer >= 10) {
+      state.windState = 'WARNING';
+      state.windTimer = 0;
+      showToast('WARNING: Strong desert wind approaching!', 2.2);
+    } else if (state.windState === 'WARNING' && state.windTimer >= 3.5) {
+      state.windState = 'GUST';
+      state.windTimer = 0;
+      showToast('DESERT GUST! Stability eroding — hold steady!', 2.0);
+    } else if (state.windState === 'GUST' && state.windTimer >= 5.0) {
+      state.windState = 'CALM';
+      state.windTimer = 0;
+    }
+    const targetWind = state.windState === 'GUST' ? 1 : state.windState === 'WARNING' ? 0.35 : 0;
+    state.windStrength += (targetWind - state.windStrength) * dt * 2.5;
+    if (state.windState === 'GUST') {
+      state.stability = Math.max(10, state.stability - 1.8 * dt);
+    }
+
     // Gentle stability drift (keeps HUD alive in Phase 1)
     const pressureDiff = Math.abs(state.nodes[0].pressure - state.nodes[1].pressure);
     const driftRate = 0.45 + pressureDiff * 1.4;
@@ -666,9 +690,10 @@
       p.y = state.shaft.y + dyShaft * push * (state.shaft.ry + 16);
     }
 
-    // Ambient dust motes
+    // Ambient dust motes (accelerated by desert wind)
+    const windBoost = 1 + state.windStrength * 6.5;
     for (const m of dustMotes) {
-      m.x += m.vx * dt;
+      m.x += m.vx * windBoost * dt;
       m.y += m.vy * dt + Math.sin(state.worldTime + m.x * 0.01) * 4 * dt;
       if (m.x > WORLD.width + 10) {
         m.x = -10;
