@@ -43,6 +43,9 @@
       if (code === 'KeyR') resetGame();
       if (code === 'KeyE') tryInteractNode();
       if (code === 'Space' && !state.paused) togglePrimaryTube();
+      if (code === 'Digit1') selectShaft(0);
+      if (code === 'Digit2') selectShaft(1);
+      if (code === 'Digit3') selectShaft(2);
     }
     keys.add(code);
   });
@@ -52,6 +55,18 @@
     const rect = canvas.getBoundingClientRect();
     const wx = (e.clientX - rect.left - offsetX) / viewScale;
     const wy = (e.clientY - rect.top - offsetY) / viewScale;
+
+    // Hit test any of the three vertical shafts for selection
+    for (let i = 0; i < state.shafts.length; i++) {
+      const s = state.shafts[i];
+      const dx = (wx - s.x) / (s.rx + 18);
+      const dy = (wy - s.y) / (s.ry + 22);
+      if (dx * dx + dy * dy <= 1) {
+        selectShaft(i);
+        return;
+      }
+    }
+
     const primary = state.nodes[0];
     // Hit test the first barometric tube column and plinth
     const hitTube =
@@ -176,15 +191,46 @@
           glyph: '∇',
         },
       ],
-      // Central vertical shaft
-      shaft: {
-        x: WORLD.court.centerX,
-        y: 382,
-        rx: 66,
-        ry: 28,
-        depthPulse: 0,
-      },
-      // Phase 5: Hypsometer elevation measurement between Node A and Node B
+      // Three vertical shafts with different elevation targets
+      shafts: [
+        {
+          id: 'I',
+          label: 'SHAFT I',
+          x: 475,
+          y: 382,
+          rx: 52,
+          ry: 22,
+          depthPulse: 0,
+          targetElevation: 18,
+          completed: false,
+        },
+        {
+          id: 'II',
+          label: 'SHAFT II',
+          x: WORLD.court.centerX,
+          y: 365,
+          rx: 60,
+          ry: 25,
+          depthPulse: 0,
+          targetElevation: 25,
+          completed: false,
+        },
+        {
+          id: 'III',
+          label: 'SHAFT III',
+          x: 805,
+          y: 382,
+          rx: 52,
+          ry: 22,
+          depthPulse: 0,
+          targetElevation: 40,
+          completed: false,
+        },
+      ],
+      selectedShaftIndex: 1,
+      // Active shaft pointer & target (synced by selectShaft)
+      shaft: null,
+      // Phase 5/6: Hypsometer elevation measurement between Node A and Node B
       elevationDiff: 0,
       targetElevation: 25,
       targetTolerance: 2,
@@ -214,11 +260,23 @@
     footPuffs = [];
   }
 
+  function selectShaft(index) {
+    if (!state || index < 0 || index >= state.shafts.length) return;
+    state.selectedShaftIndex = index;
+    state.shaft = state.shafts[index];
+    state.targetElevation = state.shaft.targetElevation;
+    state.measurementSuccess = state.shaft.completed;
+    showToast(`Selected ${state.shaft.label} · Target: ${state.targetElevation} m`, 1.5);
+    updateHUD();
+  }
+
   function resetGame() {
     state = createInitialState();
+    state.shaft = state.shafts[state.selectedShaftIndex];
+    state.targetElevation = state.shaft.targetElevation;
     initAmbientParticles();
     updateHUD();
-    showToast('Monolith Court Initialized', 1.8);
+    showToast('Monolith Court Initialized · 3 Shafts Active', 1.8);
   }
 
   function togglePause() {
@@ -344,15 +402,16 @@
     // Calculate live elevation difference between the two connected hypsometer nodes
     state.elevationDiff = Math.round(Math.abs(state.nodes[0].pressure - state.nodes[1].pressure) * 100);
     if (
-      !state.measurementSuccess &&
+      !state.shaft.completed &&
       Math.abs(state.elevationDiff - state.targetElevation) <= state.targetTolerance
     ) {
+      state.shaft.completed = true;
       state.measurementSuccess = true;
       state.score += 500;
       state.stability = 100;
       state.nodes[0].pulse = 1;
       state.nodes[1].pulse = 1;
-      showToast(`SUCCESS! Target Elevation Reached: Δh = ${state.elevationDiff} m  +500`, 4.0);
+      showToast(`SUCCESS! ${state.shaft.label} Measured: Δh = ${state.elevationDiff} m  +500`, 3.5);
     }
 
     // Shaft ambient pulse
@@ -723,74 +782,82 @@
   }
 
   function drawVerticalShaft() {
-    const s = state.shaft;
+    for (let i = 0; i < state.shafts.length; i++) {
+      const s = state.shafts[i];
+      const isSelected = i === state.selectedShaftIndex;
+      s.depthPulse = state.shaft.depthPulse;
 
-    // Outer stepped stone ring
-    ctx.save();
-    ctx.fillStyle = '#8d5b34';
-    ctx.beginPath();
-    ctx.ellipse(s.x, s.y + 4, s.rx + 22, s.ry + 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#d9ae78';
-    ctx.beginPath();
-    ctx.ellipse(s.x, s.y, s.rx + 14, s.ry + 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Deep vertical shaft opening
-    const pitGrad = ctx.createRadialGradient(s.x, s.y - 4, 8, s.x, s.y + 12, s.rx + 10);
-    pitGrad.addColorStop(0, '#0f2222');
-    pitGrad.addColorStop(0.55, '#17110e');
-    pitGrad.addColorStop(1, '#0b0806');
-    ctx.fillStyle = pitGrad;
-    ctx.beginPath();
-    ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Clip to shaft interior for depth rings & brass guide rails
-    ctx.beginPath();
-    ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, Math.PI * 2);
-    ctx.clip();
-
-    for (let i = 1; i <= 5; i++) {
-      ctx.strokeStyle = `rgba(88, 196, 184, ${0.24 - i * 0.035 + s.depthPulse * 0.06})`;
-      ctx.lineWidth = 1.6;
+      // Outer stepped stone ring
+      ctx.save();
+      ctx.fillStyle = '#8d5b34';
       ctx.beginPath();
-      ctx.ellipse(s.x, s.y + i * 7, s.rx - i * 8, s.ry - i * 3.5, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Center altimetric glyph core glow
-    const core = ctx.createRadialGradient(s.x, s.y + 18, 2, s.x, s.y + 18, 36);
-    core.addColorStop(0, `rgba(88, 196, 184, ${0.35 + s.depthPulse * 0.25})`);
-    core.addColorStop(1, 'rgba(88, 196, 184, 0)');
-    ctx.fillStyle = core;
-    ctx.fillRect(s.x - s.rx, s.y - s.ry, s.rx * 2, s.ry * 2);
-    ctx.restore();
-
-    // Brass rim & cardinal markers
-    ctx.strokeStyle = '#d4a656';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(s.x, s.y, s.rx + 2, s.ry + 1, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Rising air draft particles above shaft
-    for (const sp of shaftParticles) {
-      const px = s.x + Math.cos(sp.angle) * s.rx * sp.radiusFrac;
-      const py = s.y - sp.yOffset;
-      const fade = 1 - sp.yOffset / 175;
-      ctx.fillStyle = `rgba(145, 228, 218, ${sp.alpha * fade})`;
-      ctx.beginPath();
-      ctx.arc(px, py, sp.size, 0, Math.PI * 2);
+      ctx.ellipse(s.x, s.y + 4, s.rx + 18, s.ry + 9, 0, 0, Math.PI * 2);
       ctx.fill();
-    }
 
-    // Subtle label under shaft rim
-    ctx.fillStyle = 'rgba(245, 230, 204, 0.58)';
-    ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('VERTICAL SHAFT', s.x, s.y + s.ry + 25);
+      ctx.fillStyle = isSelected ? '#e8c48d' : '#cfa36e';
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y, s.rx + 12, s.ry + 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Deep vertical shaft opening
+      const pitGrad = ctx.createRadialGradient(s.x, s.y - 4, 6, s.x, s.y + 10, s.rx + 8);
+      pitGrad.addColorStop(0, s.completed ? '#123830' : '#0f2222');
+      pitGrad.addColorStop(0.55, '#17110e');
+      pitGrad.addColorStop(1, '#0b0806');
+      ctx.fillStyle = pitGrad;
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clip to shaft interior for depth rings
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, Math.PI * 2);
+      ctx.clip();
+
+      const ringColor = s.completed ? '114, 242, 189' : '88, 196, 184';
+      for (let r = 1; r <= 4; r++) {
+        ctx.strokeStyle = `rgba(${ringColor}, ${(isSelected ? 0.34 : 0.16) - r * 0.03 + s.depthPulse * 0.05})`;
+        ctx.lineWidth = isSelected ? 1.8 : 1.2;
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y + r * 6, s.rx - r * 8, s.ry - r * 3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Center altimetric glyph core glow
+      const core = ctx.createRadialGradient(s.x, s.y + 14, 2, s.x, s.y + 14, 30);
+      core.addColorStop(0, `rgba(${ringColor}, ${(isSelected ? 0.45 : 0.18) + s.depthPulse * 0.2})`);
+      core.addColorStop(1, `rgba(${ringColor}, 0)`);
+      ctx.fillStyle = core;
+      ctx.fillRect(s.x - s.rx, s.y - s.ry, s.rx * 2, s.ry * 2);
+      ctx.restore();
+
+      // Rim highlight for selected/completed shaft
+      ctx.strokeStyle = s.completed ? '#72f2bd' : isSelected ? '#f2c265' : '#9c7742';
+      ctx.lineWidth = isSelected ? 3.5 : 2;
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y, s.rx + 2, s.ry + 1, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Rising air draft particles above selected shaft
+      if (isSelected) {
+        for (const sp of shaftParticles) {
+          const px = s.x + Math.cos(sp.angle) * s.rx * sp.radiusFrac;
+          const py = s.y - sp.yOffset;
+          const fade = 1 - sp.yOffset / 175;
+          ctx.fillStyle = `rgba(145, 228, 218, ${sp.alpha * fade})`;
+          ctx.beginPath();
+          ctx.arc(px, py, sp.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Label & target elevation under shaft rim
+      ctx.fillStyle = s.completed ? '#72f2bd' : isSelected ? '#f5e6cc' : 'rgba(245, 230, 204, 0.55)';
+      ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const status = s.completed ? ' ✓' : '';
+      ctx.fillText(`${s.label} · ${s.targetElevation}m${status}`, s.x, s.y + s.ry + 22);
+    }
   }
 
   function drawBarometricNode(node) {
