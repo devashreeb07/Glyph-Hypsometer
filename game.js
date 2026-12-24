@@ -192,14 +192,14 @@
         stepTimer: 0,
         radius: 18,
       },
-      // Repositionable measurement anchor pads on the court floor
+      // Repositionable measurement anchor pads on the court floor (West High & East High are protected zones)
       anchors: [
-        { id: 'W1', label: 'West High', x: 345, y: 445, pressureBias: 0.04 },
-        { id: 'W2', label: 'West Mid', x: 295, y: 535, pressureBias: 0.0 },
-        { id: 'W3', label: 'West Low', x: 420, y: 585, pressureBias: -0.06 },
-        { id: 'E1', label: 'East High', x: 935, y: 445, pressureBias: 0.04 },
-        { id: 'E2', label: 'East Mid', x: 985, y: 535, pressureBias: 0.0 },
-        { id: 'E3', label: 'East Low', x: 860, y: 585, pressureBias: -0.06 },
+        { id: 'W1', label: 'West High', x: 345, y: 445, pressureBias: 0.04, protected: true },
+        { id: 'W2', label: 'West Mid', x: 295, y: 535, pressureBias: 0.0, protected: false },
+        { id: 'W3', label: 'West Low', x: 420, y: 585, pressureBias: -0.06, protected: false },
+        { id: 'E1', label: 'East High', x: 935, y: 445, pressureBias: 0.04, protected: true },
+        { id: 'E2', label: 'East Mid', x: 985, y: 535, pressureBias: 0.0, protected: false },
+        { id: 'E3', label: 'East Low', x: 860, y: 585, pressureBias: -0.06, protected: false },
       ],
       selectedNodeIndex: null,
       // Two barometric tube nodes placed symmetrically on the court
@@ -501,10 +501,15 @@
     state.windStrength += (targetWind - state.windStrength) * dt * 2.5;
     if (state.windState === 'GUST') {
       state.stability = Math.max(10, state.stability - 1.8 * dt);
-      // Phase 17: Push exposed hypsometer nodes downwind during desert gusts
+      // Phase 17/18: Push exposed hypsometer nodes downwind unless shielded in a protected zone
       for (const node of state.nodes) {
-        const hw = getCourtHalfWidthAtY(node.y) - 52;
-        node.x = Math.min(WORLD.court.centerX + hw, node.x + 14 * dt);
+        const isProtected = state.anchors.some(
+          (a) => a.protected && Math.hypot(node.x - a.x, node.y - a.y) < 36
+        );
+        if (!isProtected) {
+          const hw = getCourtHalfWidthAtY(node.y) - 52;
+          node.x = Math.min(WORLD.court.centerX + hw, node.x + 14 * dt);
+        }
       }
     }
 
