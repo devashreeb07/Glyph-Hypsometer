@@ -47,6 +47,7 @@
       if (code === 'Digit1') selectShaft(0);
       if (code === 'Digit2') selectShaft(1);
       if (code === 'Digit3') selectShaft(2);
+      if (code === 'KeyN' && state && state.victory) advanceLevel();
     }
     keys.add(code);
   });
@@ -273,6 +274,8 @@
         },
       ],
       selectedShaftIndex: 0,
+      level: 1,
+      unlockedLevel: 1,
       shaftSequence: [0, 1, 2],
       sequenceStep: 0,
       timeRemaining: 120,
@@ -336,6 +339,27 @@
     state.measurementSuccess = state.shaft.completed;
     showToast(`Selected ${state.shaft.label} · Target: ${state.targetElevation} m`, 1.5);
     updateHUD();
+  }
+
+  function advanceLevel() {
+    if (!state || !state.victory) return;
+    const nextLevel = state.level + 1;
+    const carryScore = state.score;
+    const unlocked = Math.max(state.unlockedLevel, nextLevel);
+    state = createInitialState();
+    state.level = nextLevel;
+    state.unlockedLevel = unlocked;
+    state.score = carryScore;
+    state.timeRemaining = Math.max(60, 120 - (nextLevel - 1) * 15);
+    // Scale shaft targets slightly for the newly unlocked level
+    state.shafts[0].targetElevation = 18 + (nextLevel - 1) * 3;
+    state.shafts[1].targetElevation = 25 + (nextLevel - 1) * 4;
+    state.shafts[2].targetElevation = Math.min(55, 40 + (nextLevel - 1) * 3);
+    state.shaft = state.shafts[0];
+    state.targetElevation = state.shaft.targetElevation;
+    initAmbientParticles();
+    updateHUD();
+    showToast(`LEVEL ${nextLevel} UNLOCKED · New targets loaded!`, 2.5);
   }
 
   function resetGame() {
@@ -497,9 +521,13 @@
       state.nodes[1].pulse = 1;
       state.sequenceStep += 1;
 
-      if (state.sequenceStep >= state.shaftSequence.length) {
+      const allMeasured = state.shafts.every((s) => s.completed);
+      if (allMeasured || state.sequenceStep >= state.shaftSequence.length) {
+        const timeBonus = Math.round(state.timeRemaining * 5);
+        state.score += timeBonus;
+        state.unlockedLevel = Math.max(state.unlockedLevel, state.level + 1);
         state.victory = true;
-        showToast(`SEQUENCE COMPLETE! All 3 shafts measured! Score: ${state.score}`, 6.0);
+        showToast(`LEVEL ${state.level} COMPLETE! Time Bonus +${timeBonus} · Level ${state.unlockedLevel} Unlocked!`, 6.0);
       } else {
         const nextIdx = state.shaftSequence[state.sequenceStep];
         state.selectedShaftIndex = nextIdx;
@@ -1252,9 +1280,21 @@
       ctx.fillStyle = state.victory ? '#72f2bd' : state.gameOver ? '#ff7a59' : '#f5e6cc';
       ctx.font = '700 34px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      const title = state.victory ? 'SEQUENCE COMPLETE' : state.gameOver ? 'TIME EXPIRED' : 'PAUSED';
+      const title = state.victory
+        ? `LEVEL ${state.level} COMPLETE`
+        : state.gameOver
+          ? 'TIME EXPIRED'
+          : 'PAUSED';
       ctx.fillText(title, WORLD.width * 0.5, WORLD.height * 0.48);
-      if (state.victory || state.gameOver) {
+      if (state.victory) {
+        ctx.fillStyle = '#f5e6cc';
+        ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(
+          `Score: ${state.score}  ·  Level ${state.unlockedLevel} Unlocked  ·  Press N for Next Level or R to Restart`,
+          WORLD.width * 0.5,
+          WORLD.height * 0.55
+        );
+      } else if (state.gameOver) {
         ctx.fillStyle = '#f5e6cc';
         ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';
         ctx.fillText(`Final Score: ${state.score}  ·  Press R to Restart`, WORLD.width * 0.5, WORLD.height * 0.55);
