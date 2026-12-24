@@ -282,6 +282,9 @@
       gameOver: false,
       victory: false,
       pressureBalanced: false,
+      // Phase 11: Ebb current tide affecting active barometric tubes
+      ebbPhase: 0,
+      ebbStrength: 0.032,
       // Active shaft pointer & target (synced by selectShaft)
       shaft: null,
       // Phase 5/6: Hypsometer elevation measurement between Node A and Node B
@@ -489,10 +492,18 @@
       primaryNode.pulse = Math.max(primaryNode.pulse, 0.28);
     }
 
+    // Phase 11: Ebb current tide gradually shifts active barometric tube pressures
+    state.ebbPhase += dt * 0.45;
+    const ebbCurrent = Math.sin(state.ebbPhase) * state.ebbStrength;
+
     // Update barometric tube nodes
     for (const node of state.nodes) {
       node.phase += dt * 1.3;
       const oscillation = Math.sin(node.phase) * 0.08 + Math.sin(node.phase * 2.1) * 0.025;
+      const isActive = node.active !== false;
+      if (isActive) {
+        node.targetPressure = Math.max(0.05, Math.min(0.98, node.targetPressure + ebbCurrent * dt));
+      }
       node.pressure += (node.targetPressure + oscillation - node.pressure) * dt * 1.8;
       if (node.pulse > 0) node.pulse = Math.max(0, node.pulse - dt * 1.8);
       if (node.cooldown > 0) node.cooldown = Math.max(0, node.cooldown - dt);
