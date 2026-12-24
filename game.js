@@ -548,7 +548,9 @@
     }
     state.ebbPhase += dt * 0.45;
     const tideDir = state.tideMode === 'FLOOD' ? 1 : -1;
-    const tideCurrent = Math.abs(Math.sin(state.ebbPhase)) * state.ebbStrength * tideDir;
+    // Phase 19: Combined hazards amplify tide drift slightly during desert gusts
+    const hazardMultiplier = state.windState === 'GUST' ? 1.45 : 1.0;
+    const tideCurrent = Math.abs(Math.sin(state.ebbPhase)) * state.ebbStrength * tideDir * hazardMultiplier;
 
     // Update barometric tube nodes
     for (const node of state.nodes) {
