@@ -19,13 +19,81 @@
   const statusToastEl = document.getElementById('statusToast');
   const welcomeScreenEl = document.getElementById('welcomeScreen');
   const startGameBtn = document.getElementById('startGameBtn');
+  const mainMenuNav = document.getElementById('mainMenuNav');
+  const menuPanel = document.getElementById('menuPanel');
+  const menuPanelTitle = document.getElementById('menuPanelTitle');
+  const menuPanelBody = document.getElementById('menuPanelBody');
+  const menuBackBtn = document.getElementById('menuBackBtn');
+  const exitGameBtn = document.getElementById('exitGameBtn');
+
+  function startSession(levelNum = 1) {
+    if (!state) return;
+    resetGame();
+    state.level = levelNum;
+    state.unlockedLevel = Math.max(state.unlockedLevel, levelNum);
+    state.timeRemaining = Math.max(60, 120 - (levelNum - 1) * 15);
+    state.shafts[0].targetElevation = 18 + (levelNum - 1) * 3;
+    state.shafts[1].targetElevation = 25 + (levelNum - 1) * 4;
+    state.shafts[2].targetElevation = Math.min(55, 40 + (levelNum - 1) * 3);
+    state.shaft = state.shafts[0];
+    state.targetElevation = state.shaft.targetElevation;
+    state.started = true;
+    if (welcomeScreenEl) welcomeScreenEl.classList.add('hidden');
+    updateHUD();
+    showToast(`Level ${levelNum} Started · Measure Shaft I → II → III`, 2.4);
+  }
+
+  const MENU_PANELS = {
+    howToPlay: {
+      title: 'How to Play',
+      html: '<ul><li>Select vertical shafts in order (<strong>I → II → III</strong>).</li><li>Adjust Tube A and Tube B pressures to match the shaft target <strong>Δh</strong> while keeping pressure <strong>BALANCED</strong>.</li><li>Reposition displaced nodes onto the sheltered <strong>West High</strong> or <strong>East High</strong> pads during desert gusts.</li></ul>',
+    },
+    gameRules: {
+      title: 'Game Rules',
+      html: '<ul><li>Measure all three shafts in sequence before the countdown timer expires.</li><li>Keep court <strong>Stability</strong> above <strong>0%</strong> or the survey fails.</li><li>Reversing <strong>EBB</strong> and <strong>FLOOD</strong> tides shift active tube pressures automatically.</li><li>Complete a level to earn a time bonus and unlock the next level.</li></ul>',
+    },
+    controls: {
+      title: 'Controls',
+      html: '<ul><li><strong>WASD / ← →</strong> — Move surveyor</li><li><strong>↑ / ↓</strong> — Adjust Tube A pressure</li><li><strong>Q / Z</strong> (or Shift + ↑/↓) — Adjust Tube B pressure</li><li><strong>Space / Click</strong> — Toggle Tube A &nbsp;·&nbsp; <strong>E</strong> — Attune node</li><li><strong>1 / 2 / 3</strong> — Select Shaft &nbsp;·&nbsp; <strong>P</strong> — Pause &nbsp;·&nbsp; <strong>R</strong> — Reset</li></ul>',
+    },
+    levelSelect: {
+      title: 'Level Selection',
+      html: '<p style="text-align:center;margin-bottom:8px;">Choose a starting level:</p><div class="level-select-grid"><button class="menu-btn" type="button" data-level="1">Level 1</button><button class="menu-btn" type="button" data-level="2">Level 2</button><button class="menu-btn" type="button" data-level="3">Level 3</button></div>',
+    },
+  };
 
   if (startGameBtn) {
-    startGameBtn.addEventListener('click', () => {
-      if (!state) return;
-      state.started = true;
-      if (welcomeScreenEl) welcomeScreenEl.classList.add('hidden');
-      showToast('Monolith Court Ready · Measure Shaft I → II → III', 2.4);
+    startGameBtn.addEventListener('click', () => startSession(1));
+  }
+
+  document.querySelectorAll('.menu-btn[data-panel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-panel');
+      const info = MENU_PANELS[key];
+      if (!info || !menuPanel || !mainMenuNav) return;
+      menuPanelTitle.textContent = info.title;
+      menuPanelBody.innerHTML = info.html;
+      mainMenuNav.classList.add('hidden');
+      menuPanel.classList.remove('hidden');
+
+      menuPanelBody.querySelectorAll('[data-level]').forEach((lvlBtn) => {
+        lvlBtn.addEventListener('click', () => {
+          startSession(Number(lvlBtn.getAttribute('data-level')));
+        });
+      });
+    });
+  });
+
+  if (menuBackBtn) {
+    menuBackBtn.addEventListener('click', () => {
+      if (menuPanel) menuPanel.classList.add('hidden');
+      if (mainMenuNav) mainMenuNav.classList.remove('hidden');
+    });
+  }
+
+  if (exitGameBtn) {
+    exitGameBtn.addEventListener('click', () => {
+      showToast('Close this browser tab to exit Glyph Hypsometer.', 2.6);
     });
   }
 

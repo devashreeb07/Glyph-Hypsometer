@@ -10,7 +10,7 @@
   <div id="app">
     <canvas id="gameCanvas" aria-label="Glyph Hypsometer Sandstone Monolith Court"></canvas>
 
-    <!-- Phase 0.1: Welcome Screen Overlay -->
+    <!-- Phase 0.1 / 0.2: Welcome Screen & Main Menu -->
     <div id="welcomeScreen" class="welcome-screen" role="dialog" aria-labelledby="welcomeTitle">
       <div class="welcome-card">
         <p class="welcome-eyebrow">BAROMETRIC SURVEY · MONOLITH COURT</p>
@@ -18,7 +18,23 @@
         <p class="welcome-subtitle">
           Balance twin barometric tubes, endure reversing tides and desert gusts, and measure every vertical shaft in sequence.
         </p>
-        <button id="startGameBtn" class="start-btn" type="button">START GAME</button>
+
+        <nav id="mainMenuNav" class="menu-nav" aria-label="Main Menu">
+          <button id="startGameBtn" class="start-btn" type="button">Start Game</button>
+          <div class="menu-grid">
+            <button class="menu-btn" type="button" data-panel="howToPlay">How to Play</button>
+            <button class="menu-btn" type="button" data-panel="gameRules">Game Rules</button>
+            <button class="menu-btn" type="button" data-panel="controls">Controls</button>
+            <button class="menu-btn" type="button" data-panel="levelSelect">Level Selection</button>
+          </div>
+          <button id="exitGameBtn" class="menu-btn menu-btn-exit" type="button">Exit Game</button>
+        </nav>
+
+        <div id="menuPanel" class="menu-panel hidden" aria-live="polite">
+          <h2 id="menuPanelTitle" class="menu-panel-title"></h2>
+          <div id="menuPanelBody" class="menu-panel-body"></div>
+          <button id="menuBackBtn" class="menu-btn menu-back-btn" type="button">← Back to Menu</button>
+        </div>
       </div>
     </div>
 
