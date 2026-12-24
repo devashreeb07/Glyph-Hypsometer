@@ -282,9 +282,12 @@
       gameOver: false,
       victory: false,
       pressureBalanced: false,
-      // Phase 11: Ebb current tide affecting active barometric tubes
+      // Phase 11/12: Ebb & Flood current tides affecting active barometric tubes
       ebbPhase: 0,
       ebbStrength: 0.032,
+      tideMode: 'EBB',
+      tideTimer: 0,
+      tideCycleSeconds: 18,
       // Active shaft pointer & target (synced by selectShaft)
       shaft: null,
       // Phase 5/6: Hypsometer elevation measurement between Node A and Node B
@@ -492,9 +495,16 @@
       primaryNode.pulse = Math.max(primaryNode.pulse, 0.28);
     }
 
-    // Phase 11: Ebb current tide gradually shifts active barometric tube pressures
+    // Phase 11/12: Ebb & Flood current tides alternate direction periodically
+    state.tideTimer += dt;
+    if (state.tideTimer >= state.tideCycleSeconds) {
+      state.tideTimer = 0;
+      state.tideMode = state.tideMode === 'EBB' ? 'FLOOD' : 'EBB';
+      showToast(`TIDE SHIFT: ${state.tideMode} CURRENT — Adjust pressure!`, 2.2);
+    }
     state.ebbPhase += dt * 0.45;
-    const ebbCurrent = Math.sin(state.ebbPhase) * state.ebbStrength;
+    const tideDir = state.tideMode === 'FLOOD' ? 1 : -1;
+    const tideCurrent = Math.abs(Math.sin(state.ebbPhase)) * state.ebbStrength * tideDir;
 
     // Update barometric tube nodes
     for (const node of state.nodes) {
@@ -502,7 +512,7 @@
       const oscillation = Math.sin(node.phase) * 0.08 + Math.sin(node.phase * 2.1) * 0.025;
       const isActive = node.active !== false;
       if (isActive) {
-        node.targetPressure = Math.max(0.05, Math.min(0.98, node.targetPressure + ebbCurrent * dt));
+        node.targetPressure = Math.max(0.05, Math.min(0.98, node.targetPressure + tideCurrent * dt));
       }
       node.pressure += (node.targetPressure + oscillation - node.pressure) * dt * 1.8;
       if (node.pulse > 0) node.pulse = Math.max(0, node.pulse - dt * 1.8);
