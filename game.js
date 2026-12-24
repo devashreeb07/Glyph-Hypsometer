@@ -484,16 +484,25 @@
     const driftRate = 0.45 + pressureDiff * 1.4;
     state.stability = Math.max(12, state.stability - driftRate * dt);
 
-    // Adjust Tube A pressure smoothly using Up / Down arrow keys
+    // Adjust Tube A (Up/Down) and Tube B (Q/Z or Shift+Up/Down) pressures continuously
     const primaryNode = state.nodes[0];
+    const secondaryNode = state.nodes[1];
     const pressureAdjustRate = 0.55;
-    if (keys.has('ArrowUp')) {
+    if (keys.has('ArrowUp') && !keys.has('ShiftLeft') && !keys.has('ShiftRight')) {
       primaryNode.targetPressure = Math.min(0.98, primaryNode.targetPressure + pressureAdjustRate * dt);
       primaryNode.pulse = Math.max(primaryNode.pulse, 0.28);
     }
-    if (keys.has('ArrowDown')) {
+    if (keys.has('ArrowDown') && !keys.has('ShiftLeft') && !keys.has('ShiftRight')) {
       primaryNode.targetPressure = Math.max(0.05, primaryNode.targetPressure - pressureAdjustRate * dt);
       primaryNode.pulse = Math.max(primaryNode.pulse, 0.28);
+    }
+    if (keys.has('KeyQ') || (keys.has('ArrowUp') && (keys.has('ShiftLeft') || keys.has('ShiftRight')))) {
+      secondaryNode.targetPressure = Math.min(0.98, secondaryNode.targetPressure + pressureAdjustRate * dt);
+      secondaryNode.pulse = Math.max(secondaryNode.pulse, 0.28);
+    }
+    if (keys.has('KeyZ') || (keys.has('ArrowDown') && (keys.has('ShiftLeft') || keys.has('ShiftRight')))) {
+      secondaryNode.targetPressure = Math.max(0.05, secondaryNode.targetPressure - pressureAdjustRate * dt);
+      secondaryNode.pulse = Math.max(secondaryNode.pulse, 0.28);
     }
 
     // Phase 11/12: Ebb & Flood current tides alternate direction periodically
