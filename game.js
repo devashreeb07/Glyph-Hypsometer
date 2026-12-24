@@ -272,7 +272,12 @@
           completed: false,
         },
       ],
-      selectedShaftIndex: 1,
+      selectedShaftIndex: 0,
+      shaftSequence: [0, 1, 2],
+      sequenceStep: 0,
+      timeRemaining: 120,
+      gameOver: false,
+      victory: false,
       pressureBalanced: false,
       // Active shaft pointer & target (synced by selectShaft)
       shaft: null,
@@ -432,9 +437,16 @@
       }
     }
 
-    if (state.paused) return;
+    if (state.paused || state.gameOver || state.victory) return;
 
     state.elapsedTime += dt;
+    state.timeRemaining = Math.max(0, state.timeRemaining - dt);
+    if (state.timeRemaining <= 0) {
+      state.gameOver = true;
+      showToast('TIME EXPIRED! Press R to retry the sequence.', 5.0);
+      updateHUD();
+      return;
+    }
 
     // Gentle stability drift (keeps HUD alive in Phase 1)
     const pressureDiff = Math.abs(state.nodes[0].pressure - state.nodes[1].pressure);
@@ -469,8 +481,11 @@
 
     // Calculate live elevation difference between the two connected hypsometer nodes
     state.elevationDiff = Math.round(Math.abs(state.nodes[0].pressure - state.nodes[1].pressure) * 100);
+    const expectedIndex = state.shaftSequence[state.sequenceStep];
+    const isExpectedShaft = state.selectedShaftIndex === expectedIndex;
     if (
       !state.shaft.completed &&
+      isExpectedShaft &&
       state.pressureBalanced &&
       Math.abs(state.elevationDiff - state.targetElevation) <= state.targetTolerance
     ) {
@@ -480,7 +495,19 @@
       state.stability = 100;
       state.nodes[0].pulse = 1;
       state.nodes[1].pulse = 1;
-      showToast(`SUCCESS! ${state.shaft.label} Balanced & Measured: Δh = ${state.elevationDiff} m  +500`, 3.5);
+      state.sequenceStep += 1;
+
+      if (state.sequenceStep >= state.shaftSequence.length) {
+        state.victory = true;
+        showToast(`SEQUENCE COMPLETE! All 3 shafts measured! Score: ${state.score}`, 6.0);
+      } else {
+        const nextIdx = state.shaftSequence[state.sequenceStep];
+        state.selectedShaftIndex = nextIdx;
+        state.shaft = state.shafts[nextIdx];
+        state.targetElevation = state.shaft.targetElevation;
+        state.measurementSuccess = state.shaft.completed;
+        showToast(`SUCCESS! Next in sequence: ${state.shaft.label} (${state.targetElevation} m)  +500`, 3.5);
+      }
     }
 
     // Shaft ambient pulse
@@ -621,7 +648,7 @@
 
   function updateHUD() {
     scoreEl.textContent = String(state.score);
-    timerEl.textContent = formatTimer(state.elapsedTime);
+    timerEl.textContent = formatTimer(state.timeRemaining);
 
     const pct = Math.round(state.stability);
     stabilityEl.textContent = `${pct}%`;
@@ -1218,14 +1245,20 @@
 
     drawParticles();
 
-    // Pause overlay
-    if (state.paused) {
-      ctx.fillStyle = 'rgba(18, 12, 9, 0.48)';
+    // Pause / End overlays
+    if (state.paused || state.gameOver || state.victory) {
+      ctx.fillStyle = 'rgba(18, 12, 9, 0.56)';
       ctx.fillRect(0, 0, WORLD.width, WORLD.height);
-      ctx.fillStyle = '#f5e6cc';
-      ctx.font = '700 32px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = state.victory ? '#72f2bd' : state.gameOver ? '#ff7a59' : '#f5e6cc';
+      ctx.font = '700 34px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('PAUSED', WORLD.width * 0.5, WORLD.height * 0.5);
+      const title = state.victory ? 'SEQUENCE COMPLETE' : state.gameOver ? 'TIME EXPIRED' : 'PAUSED';
+      ctx.fillText(title, WORLD.width * 0.5, WORLD.height * 0.48);
+      if (state.victory || state.gameOver) {
+        ctx.fillStyle = '#f5e6cc';
+        ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(`Final Score: ${state.score}  ·  Press R to Restart`, WORLD.width * 0.5, WORLD.height * 0.55);
+      }
     }
 
     ctx.restore();
