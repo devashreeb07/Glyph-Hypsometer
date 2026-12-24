@@ -98,6 +98,15 @@ body {
   color: var(--brass);
 }
 
+.balance-badge {
+  font-weight: 700;
+  color: #f2a447;
+}
+
+.balance-badge.balanced {
+  color: #72f2bd;
+}
+
 .hud-pressure,
 .hud-stability {
   min-width: 195px;

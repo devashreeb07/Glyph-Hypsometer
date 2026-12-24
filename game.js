@@ -13,6 +13,7 @@
   const pressureFillEl = document.getElementById('pressureFill');
   const elevationEl = document.getElementById('elevationValue');
   const targetElevationEl = document.getElementById('targetElevationValue');
+  const balanceStatusEl = document.getElementById('balanceStatus');
   const elevationCardEl = document.querySelector('.hud-elevation');
   const statusToastEl = document.getElementById('statusToast');
 
@@ -229,7 +230,7 @@
           glyph: '∇',
         },
       ],
-      // Three vertical shafts with different elevation targets
+      // Three vertical shafts with individual elevation targets & pressure balance requirements
       shafts: [
         {
           id: 'I',
@@ -240,6 +241,8 @@
           ry: 22,
           depthPulse: 0,
           targetElevation: 18,
+          minAvgPressure: 0.42,
+          maxAvgPressure: 0.62,
           completed: false,
         },
         {
@@ -251,6 +254,8 @@
           ry: 25,
           depthPulse: 0,
           targetElevation: 25,
+          minAvgPressure: 0.50,
+          maxAvgPressure: 0.72,
           completed: false,
         },
         {
@@ -262,10 +267,13 @@
           ry: 22,
           depthPulse: 0,
           targetElevation: 40,
+          minAvgPressure: 0.58,
+          maxAvgPressure: 0.85,
           completed: false,
         },
       ],
       selectedShaftIndex: 1,
+      pressureBalanced: false,
       // Active shaft pointer & target (synced by selectShaft)
       shaft: null,
       // Phase 5/6: Hypsometer elevation measurement between Node A and Node B
@@ -454,10 +462,16 @@
       if (node.cooldown > 0) node.cooldown = Math.max(0, node.cooldown - dt);
     }
 
+    // Validate whether the two connected nodes meet the selected shaft's pressure requirement
+    const avgPressure = (state.nodes[0].pressure + state.nodes[1].pressure) * 0.5;
+    state.pressureBalanced =
+      avgPressure >= state.shaft.minAvgPressure && avgPressure <= state.shaft.maxAvgPressure;
+
     // Calculate live elevation difference between the two connected hypsometer nodes
     state.elevationDiff = Math.round(Math.abs(state.nodes[0].pressure - state.nodes[1].pressure) * 100);
     if (
       !state.shaft.completed &&
+      state.pressureBalanced &&
       Math.abs(state.elevationDiff - state.targetElevation) <= state.targetTolerance
     ) {
       state.shaft.completed = true;
@@ -466,7 +480,7 @@
       state.stability = 100;
       state.nodes[0].pulse = 1;
       state.nodes[1].pulse = 1;
-      showToast(`SUCCESS! ${state.shaft.label} Measured: Δh = ${state.elevationDiff} m  +500`, 3.5);
+      showToast(`SUCCESS! ${state.shaft.label} Balanced & Measured: Δh = ${state.elevationDiff} m  +500`, 3.5);
     }
 
     // Shaft ambient pulse
@@ -620,6 +634,10 @@
 
     if (elevationEl) elevationEl.textContent = `${state.elevationDiff} m`;
     if (targetElevationEl) targetElevationEl.textContent = `${state.targetElevation} m`;
+    if (balanceStatusEl) {
+      balanceStatusEl.textContent = state.pressureBalanced ? 'BALANCED' : 'UNBALANCED';
+      balanceStatusEl.classList.toggle('balanced', state.pressureBalanced);
+    }
     if (elevationCardEl) {
       elevationCardEl.classList.toggle('matched', state.measurementSuccess);
     }
