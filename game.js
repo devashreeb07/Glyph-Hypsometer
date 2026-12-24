@@ -501,6 +501,11 @@
     state.windStrength += (targetWind - state.windStrength) * dt * 2.5;
     if (state.windState === 'GUST') {
       state.stability = Math.max(10, state.stability - 1.8 * dt);
+      // Phase 17: Push exposed hypsometer nodes downwind during desert gusts
+      for (const node of state.nodes) {
+        const hw = getCourtHalfWidthAtY(node.y) - 52;
+        node.x = Math.min(WORLD.court.centerX + hw, node.x + 14 * dt);
+      }
     }
 
     // Gentle stability drift (keeps HUD alive in Phase 1)
