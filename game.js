@@ -500,7 +500,7 @@
     const targetWind = state.windState === 'GUST' ? 1 : state.windState === 'WARNING' ? 0.35 : 0;
     state.windStrength += (targetWind - state.windStrength) * dt * 2.5;
     if (state.windState === 'GUST') {
-      state.stability = Math.max(10, state.stability - 1.8 * dt);
+      state.stability = Math.max(0, state.stability - 1.8 * dt);
       // Phase 17/18: Push exposed hypsometer nodes downwind unless shielded in a protected zone
       for (const node of state.nodes) {
         const isProtected = state.anchors.some(
@@ -513,10 +513,16 @@
       }
     }
 
-    // Gentle stability drift (keeps HUD alive in Phase 1)
+    // Gentle stability drift (can drop to 0 in Phase 20 survival challenge)
     const pressureDiff = Math.abs(state.nodes[0].pressure - state.nodes[1].pressure);
     const driftRate = 0.45 + pressureDiff * 1.4;
-    state.stability = Math.max(12, state.stability - driftRate * dt);
+    state.stability = Math.max(0, state.stability - driftRate * dt);
+    if (state.stability <= 0) {
+      state.gameOver = true;
+      showToast('STABILITY COLLAPSED! Press R to retry.', 5.0);
+      updateHUD();
+      return;
+    }
 
     // Adjust Tube A (Up/Down) and Tube B (Q/Z or Shift+Up/Down) pressures continuously
     const primaryNode = state.nodes[0];
