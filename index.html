@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glyph Hypsometer — Phase 1</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Glyph Hypsometer Sandstone Monolith Court"></canvas>
+
+    <!-- Basic HUD: Score, Timer, Stability -->
+    <header class="hud" aria-label="Game HUD">
+      <div class="hud-card hud-score">
+        <span class="hud-label">SCORE</span>
+        <span id="scoreValue" class="hud-value">0</span>
+      </div>
+
+      <div class="hud-card hud-timer">
+        <span class="hud-label">TIMER</span>
+        <span id="timerValue" class="hud-value">00:00</span>
+      </div>
+
+      <div class="hud-card hud-stability">
+        <div class="hud-stability-header">
+          <span class="hud-label">STABILITY</span>
+          <span id="stabilityValue" class="hud-value hud-value-sm">100%</span>
+        </div>
+        <div class="stability-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <div id="stabilityFill" class="stability-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Subtle Phase & Prompt Overlay -->
+    <div id="statusToast" class="status-toast" aria-live="polite"></div>
+
+    <!-- Minimal Bottom Controls Bar -->
+    <footer class="controls-bar">
+      <span class="phase-badge">PHASE 1 · MONOLITH COURT</span>
+      <span class="controls-hint">
+        <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move &nbsp;·&nbsp;
+        <kbd>Space</kbd> Jump &nbsp;·&nbsp;
+        <kbd>E</kbd> Attune Node &nbsp;·&nbsp;
+        <kbd>P</kbd> Pause &nbsp;·&nbsp;
+        <kbd>R</kbd> Reset
+      </span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

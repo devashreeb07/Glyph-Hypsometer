@@ -1,0 +1,229 @@
+:root {
+  --bg-deep: #1e1612;
+  --sand-light: #e7c99d;
+  --sand-mid: #c99763;
+  --sand-dark: #7d4e2d;
+  --brass: #d4a656;
+  --brass-dim: #8c6a32;
+  --glyph-teal: #58c4b8;
+  --amber-hot: #f28c38;
+  --danger: #d94b3d;
+  --panel-bg: rgba(28, 20, 15, 0.78);
+  --panel-border: rgba(212, 166, 86, 0.45);
+  --text-main: #f5e6cc;
+  --text-muted: #c2aa86;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text-main);
+  user-select: none;
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* HUD */
+.hud {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px 18px;
+  min-width: 126px;
+  backdrop-filter: blur(8px);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 232, 194, 0.16);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.hud-score,
+.hud-timer {
+  align-items: center;
+}
+
+.hud-stability {
+  min-width: 210px;
+}
+
+.hud-stability-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.hud-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+}
+
+.hud-value {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  color: var(--text-main);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.hud-value-sm {
+  font-size: 16px;
+  color: var(--brass);
+}
+
+.stability-track {
+  width: 100%;
+  height: 10px;
+  background: rgba(12, 8, 6, 0.72);
+  border: 1px solid rgba(212, 166, 86, 0.32);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.stability-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--glyph-teal), #8be6d6);
+  transition: width 120ms linear, background 200ms ease;
+}
+
+.stability-fill.warning {
+  background: linear-gradient(90deg, #d97c2b, #f4ba54);
+}
+
+.stability-fill.critical {
+  background: linear-gradient(90deg, var(--danger), #ff7a59);
+}
+
+/* Toast Notification */
+.status-toast {
+  position: fixed;
+  top: 98px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(28, 20, 15, 0.85);
+  border: 1px solid rgba(88, 196, 184, 0.55);
+  color: var(--text-main);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transition: opacity 220ms ease, transform 220ms ease;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.status-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Bottom Controls Bar */
+.controls-bar {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(24, 17, 13, 0.72);
+  border: 1px solid rgba(212, 166, 86, 0.28);
+  backdrop-filter: blur(6px);
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.phase-badge {
+  color: var(--brass);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-main);
+  background: rgba(212, 166, 86, 0.18);
+  border: 1px solid rgba(212, 166, 86, 0.4);
+  border-radius: 4px;
+}
+
+@media (max-width: 720px) {
+  .hud {
+    gap: 8px;
+    top: 10px;
+  }
+
+  .hud-card {
+    padding: 8px 12px;
+    min-width: 90px;
+  }
+
+  .hud-stability {
+    min-width: 140px;
+  }
+
+  .hud-value {
+    font-size: 18px;
+  }
+
+  .controls-bar {
+    font-size: 10px;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+
+  .phase-badge {
+    display: none;
+  }
+}
