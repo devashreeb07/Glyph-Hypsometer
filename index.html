@@ -26,6 +26,53 @@
       <button id="btn-menu" class="hud-btn" type="button">MENU</button>
     </header>
 
+    <!-- Barometric Instrument Panel (visible during gameplay) -->
+    <aside id="barometer-panel" class="hidden" aria-label="Barometric Instrument Panel">
+      <div class="panel-header">
+        <span class="panel-dot"></span>
+        <span class="panel-title">BAROMETER</span>
+      </div>
+
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" viewBox="0 0 180 110" aria-hidden="true">
+          <defs>
+            <linearGradient id="gaugeArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ffd27a" />
+              <stop offset="100%" stop-color="#5ee7d2" />
+            </linearGradient>
+          </defs>
+          <!-- Track arc -->
+          <path class="gauge-track" d="M 20 92 A 70 70 0 0 1 160 92" />
+          <!-- Active arc -->
+          <path id="gauge-arc" class="gauge-active" d="M 20 92 A 70 70 0 0 1 160 92" />
+          <!-- Needle -->
+          <g id="gauge-needle" transform="rotate(-70 90 92)">
+            <line x1="90" y1="92" x2="90" y2="30" stroke="#ffe7bd" stroke-width="2.5" stroke-linecap="round" />
+            <circle cx="90" cy="92" r="5" fill="#5ee7d2" />
+          </g>
+        </svg>
+        <div class="gauge-readout">
+          <span id="baro-pressure" class="pressure-value">1013.3</span>
+          <span class="pressure-unit">hPa</span>
+        </div>
+      </div>
+
+      <div class="panel-stats">
+        <div class="stat-row">
+          <span class="stat-label">ALTITUDE</span>
+          <span id="baro-altitude" class="stat-val">0 m</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">ACTIVE NODE</span>
+          <span id="baro-node" class="stat-val">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">AIR ZONE</span>
+          <span id="baro-zone" class="stat-val accent">BASE</span>
+        </div>
+      </div>
+    </aside>
+
     <!-- Main Menu Overlay -->
     <main id="main-menu" class="overlay" aria-label="Main Menu">
       <div class="menu-panel">

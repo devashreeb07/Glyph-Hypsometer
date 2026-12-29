@@ -9,6 +9,14 @@
   const hudGlyphs = document.getElementById("hud-glyphs");
   const hudLevel = document.getElementById("hud-level");
 
+  const barometerPanel = document.getElementById("barometer-panel");
+  const baroPressure = document.getElementById("baro-pressure");
+  const baroAltitude = document.getElementById("baro-altitude");
+  const baroNode = document.getElementById("baro-node");
+  const baroZone = document.getElementById("baro-zone");
+  const gaugeNeedle = document.getElementById("gauge-needle");
+  const gaugeArc = document.getElementById("gauge-arc");
+
   const mainMenu = document.getElementById("main-menu");
   const instructionsModal = document.getElementById("instructions-modal");
   const btnPlay = document.getElementById("btn-play");
@@ -26,6 +34,12 @@
     dpr: 1,
     elevation: 0,
     glyphs: 0,
+    pointerX: 0,
+    pointerY: 0,
+    pointerActive: false,
+    hoveredNodeIndex: -1,
+    activeNodeIndex: -1,
+    discoveredNodes: new Set(),
     elapsed: 0,
     lastTime: 0,
     dust: [],
@@ -69,10 +83,53 @@
     ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
   }
 
+  function getMonolithMetrics(w, h) {
+    const monoW = Math.min(200, Math.max(130, w * 0.16));
+    const monoTop = h * 0.11;
+    const monoBottom = h * 0.89;
+    const monoH = monoBottom - monoTop;
+    const cx = w * 0.5;
+    const left = cx - monoW / 2;
+    const right = cx + monoW / 2;
+    const scaleTop = monoTop + 56;
+    const scaleBottom = monoBottom - 44;
+    const scaleX = right + 18;
+    return { monoW, monoTop, monoBottom, monoH, cx, left, right, scaleTop, scaleBottom, scaleX };
+  }
+
+  function elevationToPressure(elevMeters) {
+    // Barometric formula approximation around sea level
+    return 1013.25 * Math.pow(1 - (2.25577e-5 * elevMeters), 5.25588);
+  }
+
+  function getAirZone(ratio) {
+    if (ratio < 0.25) return "BASE";
+    if (ratio < 0.55) return "LOW RIDGE";
+    if (ratio < 0.82) return "HIGH TIER";
+    return "APEX AIR";
+  }
+
+  function updateBarometer() {
+    const elev = Math.max(0, Math.min(state.maxElevation, state.elevation));
+    const ratio = state.maxElevation > 0 ? elev / state.maxElevation : 0;
+    const pressure = elevationToPressure(elev);
+
+    baroPressure.textContent = pressure.toFixed(1);
+    baroAltitude.textContent = `${Math.round(elev)} m`;
+    baroZone.textContent = getAirZone(ratio);
+    baroNode.textContent =
+      state.activeNodeIndex >= 0 ? `N-${state.activeNodeIndex + 1}` : "—";
+
+    const angle = -70 + ratio * 140;
+    gaugeNeedle.setAttribute("transform", `rotate(${angle.toFixed(1)} 90 92)`);
+    gaugeArc.style.strokeDashoffset = `${Math.round(220 * (1 - ratio))}`;
+  }
+
   function updateHUD() {
     hudElevation.textContent = `${Math.round(state.elevation)} m`;
     hudGlyphs.textContent = `${state.glyphs}`;
     hudLevel.textContent = `${state.selectedLevel}`;
+    updateBarometer();
   }
 
   function showMenu() {
@@ -80,6 +137,7 @@
     mainMenu.classList.remove("hidden");
     instructionsModal.classList.add("hidden");
     hud.classList.add("hidden");
+    barometerPanel.classList.add("hidden");
   }
 
   function showInstructions() {
@@ -91,9 +149,13 @@
     state.mode = "playing";
     state.elevation = 0;
     state.glyphs = 0;
+    state.activeNodeIndex = -1;
+    state.hoveredNodeIndex = -1;
+    state.discoveredNodes.clear();
     mainMenu.classList.add("hidden");
     instructionsModal.classList.add("hidden");
     hud.classList.remove("hidden");
+    barometerPanel.classList.remove("hidden");
     updateHUD();
   }
 
@@ -111,6 +173,49 @@
         state.maxElevation = Number(card.dataset.max) || 100;
         updateHUD();
       });
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      if (state.mode !== "playing") return;
+      const rect = canvas.getBoundingClientRect();
+      state.pointerX = e.clientX - rect.left;
+      state.pointerY = e.clientY - rect.top;
+      state.pointerActive = true;
+
+      const m = getMonolithMetrics(state.width, state.height);
+      const clampedY = Math.max(m.scaleTop, Math.min(m.scaleBottom, state.pointerY));
+      const ratio = (m.scaleBottom - clampedY) / (m.scaleBottom - m.scaleTop);
+      state.elevation = ratio * state.maxElevation;
+
+      // Check hover on glowing measurement nodes
+      state.hoveredNodeIndex = -1;
+      GLYPHS.forEach((g, idx) => {
+        const gy = m.monoTop + m.monoH * g.relY;
+        const dist = Math.hypot(state.pointerX - m.cx, state.pointerY - gy);
+        if (dist <= 30) {
+          state.hoveredNodeIndex = idx;
+        }
+      });
+
+      updateHUD();
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      state.pointerActive = false;
+      state.hoveredNodeIndex = -1;
+    });
+
+    canvas.addEventListener("click", () => {
+      if (state.mode !== "playing" || state.hoveredNodeIndex < 0) return;
+      state.activeNodeIndex = state.hoveredNodeIndex;
+      state.discoveredNodes.add(state.activeNodeIndex);
+      state.glyphs = state.discoveredNodes.size;
+
+      const m = getMonolithMetrics(state.width, state.height);
+      const gy = m.monoTop + m.monoH * GLYPHS[state.activeNodeIndex].relY;
+      const ratio = (m.scaleBottom - gy) / (m.scaleBottom - m.scaleTop);
+      state.elevation = Math.max(0, Math.min(state.maxElevation, ratio * state.maxElevation));
+      updateHUD();
     });
   }
 
@@ -507,6 +612,108 @@
     ctx.fillRect(0, 0, w, h);
   }
 
+  function drawMeasurementInterface(w, h) {
+    if (state.mode !== "playing") return;
+
+    const m = getMonolithMetrics(w, h);
+    const zonePad = 24;
+
+    // 1. Highlighted measurement area framing the monolith face
+    ctx.save();
+    ctx.strokeStyle = "rgba(94, 231, 210, 0.32)";
+    ctx.fillStyle = "rgba(94, 231, 210, 0.04)";
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([6, 6]);
+    ctx.fillRect(m.left - zonePad, m.scaleTop, m.monoW + zonePad * 2, m.scaleBottom - m.scaleTop);
+    ctx.strokeRect(m.left - zonePad, m.scaleTop, m.monoW + zonePad * 2, m.scaleBottom - m.scaleTop);
+    ctx.setLineDash([]);
+
+    // Corner brackets
+    const b = 12;
+    ctx.strokeStyle = "rgba(94, 231, 210, 0.85)";
+    ctx.lineWidth = 2;
+    const x1 = m.left - zonePad;
+    const x2 = m.right + zonePad;
+    const y1 = m.scaleTop;
+    const y2 = m.scaleBottom;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 + b); ctx.lineTo(x1, y1); ctx.lineTo(x1 + b, y1);
+    ctx.moveTo(x2 - b, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y1 + b);
+    ctx.moveTo(x1, y2 - b); ctx.lineTo(x1, y2); ctx.lineTo(x1 + b, y2);
+    ctx.moveTo(x2 - b, y2); ctx.lineTo(x2, y2); ctx.lineTo(x2, y2 - b);
+    ctx.stroke();
+
+    // 2. Glowing measurement nodes aligned to each glyph
+    GLYPHS.forEach((g, idx) => {
+      const gy = m.monoTop + m.monoH * g.relY;
+      const isHovered = idx === state.hoveredNodeIndex;
+      const isActive = idx === state.activeNodeIndex;
+      const isFound = state.discoveredNodes.has(idx);
+      const pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 3 + g.phase);
+
+      const nodeRadius = isHovered || isActive ? 28 : 22;
+      ctx.beginPath();
+      ctx.arc(m.cx, gy, nodeRadius + pulse * 3, 0, Math.PI * 2);
+      ctx.strokeStyle = isActive || isFound
+        ? "rgba(94, 231, 210, 0.85)"
+        : isHovered
+          ? "rgba(255, 220, 140, 0.9)"
+          : "rgba(94, 231, 210, 0.35)";
+      ctx.lineWidth = isActive || isHovered ? 2.2 : 1.2;
+      ctx.stroke();
+
+      // Connector line to vertical hypsometer scale
+      ctx.beginPath();
+      ctx.moveTo(m.cx + nodeRadius + 4, gy);
+      ctx.lineTo(m.scaleX, gy);
+      ctx.strokeStyle = isActive || isHovered
+        ? "rgba(94, 231, 210, 0.75)"
+        : "rgba(246, 225, 190, 0.18)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Node pip on the scale
+      ctx.beginPath();
+      ctx.arc(m.scaleX, gy, isActive ? 4.5 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = isActive || isFound ? "#5ee7d2" : "#ffd27a";
+      ctx.fill();
+    });
+
+    // 3. Live elevation indicator sighting line
+    const ratio = state.maxElevation > 0 ? state.elevation / state.maxElevation : 0;
+    const indY = m.scaleBottom - ratio * (m.scaleBottom - m.scaleTop);
+
+    ctx.strokeStyle = "rgba(94, 231, 210, 0.8)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(m.left - zonePad - 10, indY);
+    ctx.lineTo(m.scaleX + 6, indY);
+    ctx.stroke();
+
+    // Glowing indicator pill
+    const tagText = `${Math.round(state.elevation)} m`;
+    ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+    const tagW = Math.max(48, ctx.measureText(tagText).width + 16);
+    const tagH = 22;
+    const tagX = m.left - zonePad - tagW - 14;
+    const tagY = indY - tagH / 2;
+
+    ctx.fillStyle = "rgba(18, 36, 33, 0.9)";
+    ctx.strokeStyle = "#5ee7d2";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(tagX, tagY, tagW, tagH, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#5ee7d2";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(tagText, tagX + tagW / 2, indY + 0.5);
+
+    ctx.restore();
+  }
+
   function render() {
     const { width: w, height: h } = state;
     ctx.clearRect(0, 0, w, h);
@@ -516,6 +723,7 @@
     drawDunes(w, h);
     drawAncientRuins(w, h);
     drawMonolith(w, h);
+    drawMeasurementInterface(w, h);
     drawAtmosphere(w, h);
   }
 

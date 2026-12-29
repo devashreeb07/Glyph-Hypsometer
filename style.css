@@ -100,6 +100,129 @@ body {
   transform: translateY(-1px);
 }
 
+/* Barometric Instrument Panel */
+#barometer-panel {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 210px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background-color: rgba(28, 18, 11, 0.78);
+  border: 1px solid rgba(226, 174, 108, 0.38);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  z-index: 12;
+  pointer-events: auto;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.panel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent-color);
+  box-shadow: 0 0 8px rgba(94, 231, 210, 0.85);
+}
+
+.panel-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #f4dbb2;
+}
+
+.gauge-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.gauge-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.gauge-track {
+  fill: none;
+  stroke: rgba(246, 225, 190, 0.16);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.gauge-active {
+  fill: none;
+  stroke: url(#gaugeArcGrad);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 160;
+  transition: stroke-dashoffset 0.18s ease;
+}
+
+#gauge-needle {
+  transition: transform 0.18s ease-out;
+}
+
+.gauge-readout {
+  margin-top: -12px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.pressure-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffe8c2;
+  font-variant-numeric: tabular-nums;
+}
+
+.pressure-unit {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.panel-stats {
+  border-top: 1px solid rgba(226, 174, 108, 0.22);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+}
+
+.stat-label {
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.stat-val {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-val.accent {
+  color: var(--accent-color);
+}
+
 /* Utility */
 .hidden {
   display: none !important;
