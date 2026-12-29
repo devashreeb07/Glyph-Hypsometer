@@ -311,6 +311,58 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Desert Wind Warning Indicator */
+#wind-banner {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background-color: rgba(46, 30, 16, 0.86);
+  border: 1px solid rgba(255, 200, 120, 0.55);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  z-index: 14;
+  pointer-events: none;
+}
+
+#wind-banner.warning {
+  border-color: #ffb156;
+  animation: windPulse 0.75s ease-in-out infinite alternate;
+}
+
+#wind-banner.active {
+  background-color: rgba(82, 42, 18, 0.92);
+  border-color: #ff9142;
+  box-shadow: 0 0 18px rgba(255, 145, 66, 0.45);
+}
+
+.wind-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #ffd27a;
+}
+
+#wind-banner.active .wind-label {
+  color: #ff9c5a;
+}
+
+@keyframes windPulse {
+  from {
+    box-shadow: 0 0 4px rgba(255, 177, 86, 0.25);
+    opacity: 0.88;
+  }
+  to {
+    box-shadow: 0 0 16px rgba(255, 177, 86, 0.65);
+    opacity: 1;
+  }
+}
+
 /* Barometric Instrument Panel */
 #barometer-panel {
   position: absolute;

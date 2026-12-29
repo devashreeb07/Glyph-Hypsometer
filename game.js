@@ -34,6 +34,9 @@
   const tideBanner = document.getElementById("tide-banner");
   const tideBannerDir = document.getElementById("tide-banner-dir");
   const tideBannerMsg = document.getElementById("tide-banner-msg");
+  const windBanner = document.getElementById("wind-banner");
+  const windBannerLabel = document.getElementById("wind-banner-label");
+  const windBannerMsg = document.getElementById("wind-banner-msg");
   const gaugeNeedle = document.getElementById("gauge-needle");
   const gaugeArc = document.getElementById("gauge-arc");
   const tubeFluid = document.getElementById("tube-fluid");
@@ -98,6 +101,9 @@
     tideOffset: 0,       // hPa offset caused by Level 2 tide reversal
     tideDirection: 1,    // 1 = flood (rising), -1 = ebb (falling)
     tideTimer: 0,        // seconds elapsed in current tide interval
+    windTimer: 0,        // cycle timer for desert wind gusts
+    windState: "calm",   // "calm" | "warning" | "active"
+    windOffset: 0,       // hPa offset from desert wind gusts
     keys: {
       heat: false,
       cool: false,
@@ -231,7 +237,8 @@
     const elev = Math.max(0, Math.min(state.maxElevation, state.elevation));
     const ratio = state.maxElevation > 0 ? elev / state.maxElevation : 0;
     const basePressure = elevationToPressure(elev);
-    const pressure = basePressure + state.pressureOffset + state.tideOffset;
+    const pressure =
+      basePressure + state.pressureOffset + state.tideOffset + state.windOffset;
 
     if (state.selectedLevel === 2) {
       tideRow.classList.remove("hidden");
@@ -259,6 +266,23 @@
     } else {
       tideRow.classList.add("hidden");
       tideBanner.classList.add("hidden");
+    }
+
+    // Desert wind visual indicator (Levels 2 & 3)
+    if (state.selectedLevel >= 2 && state.windState !== "calm") {
+      windBanner.classList.remove("hidden");
+      windBanner.classList.toggle("warning", state.windState === "warning");
+      windBanner.classList.toggle("active", state.windState === "active");
+      if (state.windState === "warning") {
+        windBannerLabel.textContent = "⚠ WIND GUST INCOMING";
+        windBannerMsg.textContent = "Prepare to stabilize pressure";
+      } else {
+        const wSign = state.windOffset > 0.04 ? "+" : "";
+        windBannerLabel.textContent = "≈ DESERT WIND ACTIVE";
+        windBannerMsg.textContent = `${wSign}${state.windOffset.toFixed(1)} hPa`;
+      }
+    } else {
+      windBanner.classList.add("hidden");
     }
 
     baroPressure.textContent = pressure.toFixed(1);
@@ -305,7 +329,10 @@
 
   function updateHUD() {
     const pressure =
-      elevationToPressure(state.elevation) + state.pressureOffset + state.tideOffset;
+      elevationToPressure(state.elevation) +
+      state.pressureOffset +
+      state.tideOffset +
+      state.windOffset;
     const activeNode =
       state.activeNodeIndex >= 0 ? state.nodes[state.activeNodeIndex] : null;
     const totalNodes = state.nodes.length || GLYPHS.length;
@@ -361,6 +388,7 @@
     barometerPanel.classList.add("hidden");
     objectivesPanel.classList.add("hidden");
     tideBanner.classList.add("hidden");
+    windBanner.classList.add("hidden");
     controlsBar.classList.add("hidden");
   }
 
@@ -431,7 +459,10 @@
 
     state.attempts += 1;
     const currentPressure =
-      elevationToPressure(state.elevation) + state.pressureOffset + state.tideOffset;
+      elevationToPressure(state.elevation) +
+      state.pressureOffset +
+      state.tideOffset +
+      state.windOffset;
     const diff = currentPressure - activeNode.targetPressure;
 
     const tolerance = activeNode.tolerance || (state.selectedLevel === 1 ? 1.5 : 1.2);
@@ -475,6 +506,9 @@
     state.tideOffset = 0;
     state.tideDirection = 1;
     state.tideTimer = 0;
+    state.windTimer = 0;
+    state.windState = "calm";
+    state.windOffset = 0;
     state.keys.heat = false;
     state.keys.cool = false;
     mainMenu.classList.add("hidden");
@@ -665,8 +699,28 @@
         state.tideTimer = 0;
       }
 
+      // Levels 2 & 3: Manageable desert wind gust cycle (calm -> warning -> active)
+      if (state.selectedLevel >= 2) {
+        const cycleLen = 14;
+        state.windTimer = (state.windTimer + dt) % cycleLen;
+        if (state.windTimer >= 8 && state.windTimer < 10) {
+          state.windState = "warning";
+          state.windOffset *= 0.92;
+        } else if (state.windTimer >= 10) {
+          state.windState = "active";
+          const strength = state.selectedLevel === 3 ? 1.8 : 1.0;
+          state.windOffset = Math.sin(state.elapsed * 3.2) * strength;
+        } else {
+          state.windState = "calm";
+          state.windOffset *= 0.9;
+        }
+      } else {
+        state.windState = "calm";
+        state.windOffset = 0;
+      }
+
       const rate = 28; // °C per second
-      let changed = state.selectedLevel === 2;
+      let changed = state.selectedLevel >= 2;
       if (state.keys.heat && !state.keys.cool && state.energy > 0) {
         state.tubeTemp = Math.min(80, state.tubeTemp + rate * dt);
         state.energy = Math.max(0, state.energy - 14 * dt);
@@ -689,7 +743,10 @@
           state.activeNodeIndex >= 0 ? state.nodes[state.activeNodeIndex] : null;
         if (activeNode && !state.discoveredNodes.has(state.activeNodeIndex)) {
           const currentPressure =
-            elevationToPressure(state.elevation) + state.pressureOffset + state.tideOffset;
+            elevationToPressure(state.elevation) +
+            state.pressureOffset +
+            state.tideOffset +
+            state.windOffset;
           if (Math.abs(currentPressure - activeNode.targetPressure) <= 0.8) {
             state.discoveredNodes.add(state.activeNodeIndex);
             state.glyphs = state.discoveredNodes.size;
@@ -1072,12 +1129,33 @@
 
     // Floating desert dust motes (calmer in Level 1 beginner environment)
     const dustLimit = state.selectedLevel === 1 ? 18 : state.dust.length;
+    const windBoost = state.windState === "active" ? 3.5 : 1;
     for (let i = 0; i < dustLimit; i++) {
       const mote = state.dust[i];
       ctx.fillStyle = `rgba(255, 224, 170, ${mote.alpha})`;
       ctx.beginPath();
-      ctx.arc(mote.x * w, mote.y * h, mote.size, 0, Math.PI * 2);
+      if (windBoost > 1) {
+        ctx.ellipse(mote.x * w, mote.y * h, mote.size * 5, mote.size * 0.7, 0, 0, Math.PI * 2);
+      } else {
+        ctx.arc(mote.x * w, mote.y * h, mote.size, 0, Math.PI * 2);
+      }
       ctx.fill();
+    }
+
+    // Diagonal wind streak lines during active gusts
+    if (state.windState === "active") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 214, 150, 0.28)";
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 12; i++) {
+        const y = ((i * 97 + state.elapsed * 40) % h);
+        const x = ((i * 230 + state.elapsed * 520) % (w + 180)) - 180;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 110 + (i % 3) * 30, y - 6);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     // Subtle dark vignette for depth
