@@ -11,19 +11,55 @@
     <canvas id="game-canvas" aria-label="Glyph Hypsometer Game Canvas"></canvas>
 
     <header id="hud" class="hidden" aria-live="polite">
-      <div class="hud-item">
-        <span class="hud-label">ELEVATION</span>
-        <span id="hud-elevation" class="hud-value">0 m</span>
+      <div class="hud-row">
+        <div class="hud-item">
+          <span class="hud-label">STATE</span>
+          <span id="hud-state" class="hud-value state-badge">CALIBRATING</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">ELEVATION</span>
+          <span id="hud-elevation" class="hud-value">0 m</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">TARGET</span>
+          <span id="hud-target" class="hud-value">—</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">PRESSURE</span>
+          <span id="hud-pressure" class="hud-value">1013.3 hPa</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">GLYPHS</span>
+          <span id="hud-glyphs" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-level" class="hud-value">1</span>
+        </div>
+        <button id="btn-menu" class="hud-btn" type="button">MENU</button>
       </div>
-      <div class="hud-item">
-        <span class="hud-label">GLYPHS</span>
-        <span id="hud-glyphs" class="hud-value">0</span>
+
+      <div class="hud-meters">
+        <div class="meter-chip">
+          <span class="hud-label">HEAT</span>
+          <div class="meter-track"><div id="hud-heat-fill" class="meter-fill heat-fill"></div></div>
+          <span id="hud-heat-val" class="meter-text">20°C</span>
+        </div>
+        <div class="meter-chip">
+          <span class="hud-label">ENERGY</span>
+          <div class="meter-track"><div id="hud-energy-fill" class="meter-fill energy-fill"></div></div>
+          <span id="hud-energy-val" class="meter-text">100%</span>
+        </div>
+        <div class="meter-chip">
+          <span class="hud-label">PROGRESS</span>
+          <div class="meter-track"><div id="hud-progress-fill" class="meter-fill progress-fill"></div></div>
+          <span id="hud-progress-val" class="meter-text">0 / 5</span>
+        </div>
       </div>
-      <div class="hud-item">
-        <span class="hud-label">LEVEL</span>
-        <span id="hud-level" class="hud-value">1</span>
-      </div>
-      <button id="btn-menu" class="hud-btn" type="button">MENU</button>
     </header>
 
     <!-- Barometric Instrument Panel (visible during gameplay) -->

@@ -48,21 +48,90 @@ body {
   position: absolute;
   top: 16px;
   left: 16px;
+  right: 242px;
   display: flex;
-  gap: 16px;
+  flex-direction: column;
+  gap: 8px;
   pointer-events: none;
   z-index: 10;
+}
+
+.hud-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.hud-meters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .hud-item {
   background-color: rgba(34, 21, 13, 0.72);
   border: 1px solid rgba(214, 162, 100, 0.35);
   border-radius: 6px;
-  padding: 8px 14px;
+  padding: 6px 12px;
   display: flex;
   flex-direction: column;
   backdrop-filter: blur(6px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.state-badge {
+  font-size: 0.85rem !important;
+  letter-spacing: 0.08em;
+}
+
+.meter-chip {
+  background-color: rgba(34, 21, 13, 0.72);
+  border: 1px solid rgba(214, 162, 100, 0.3);
+  border-radius: 6px;
+  padding: 5px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  backdrop-filter: blur(6px);
+}
+
+.meter-track {
+  width: 74px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: rgba(255, 240, 210, 0.14);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 50%;
+  border-radius: 999px;
+  transition: width 0.12s linear;
+}
+
+.heat-fill {
+  background: linear-gradient(90deg, #5ee7d2 0%, #ffd27a 60%, #ff7d47 100%);
+}
+
+.energy-fill {
+  background: linear-gradient(90deg, #34b8a4 0%, #5ee7d2 100%);
+  width: 100%;
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #ffd27a 0%, #5ee7d2 100%);
+  width: 0%;
+}
+
+.meter-text {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+  text-align: right;
 }
 
 .hud-label {

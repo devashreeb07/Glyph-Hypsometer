@@ -5,9 +5,19 @@
   const ctx = canvas.getContext("2d");
 
   const hud = document.getElementById("hud");
+  const hudState = document.getElementById("hud-state");
+  const hudScore = document.getElementById("hud-score");
   const hudElevation = document.getElementById("hud-elevation");
+  const hudTarget = document.getElementById("hud-target");
+  const hudPressure = document.getElementById("hud-pressure");
   const hudGlyphs = document.getElementById("hud-glyphs");
   const hudLevel = document.getElementById("hud-level");
+  const hudHeatFill = document.getElementById("hud-heat-fill");
+  const hudHeatVal = document.getElementById("hud-heat-val");
+  const hudEnergyFill = document.getElementById("hud-energy-fill");
+  const hudEnergyVal = document.getElementById("hud-energy-val");
+  const hudProgressFill = document.getElementById("hud-progress-fill");
+  const hudProgressVal = document.getElementById("hud-progress-val");
 
   const barometerPanel = document.getElementById("barometer-panel");
   const baroPressure = document.getElementById("baro-pressure");
@@ -47,6 +57,8 @@
     activeNodeIndex: -1,
     discoveredNodes: new Set(),
     nodes: [],           // Predefined measurement nodes for current level
+    score: 0,
+    energy: 100,         // 0..100 %
     tubeTemp: 20,        // °C (-10 to 80)
     pressureOffset: 0,   // hPa offset caused by heating/cooling
     keys: {
@@ -185,9 +197,41 @@
   }
 
   function updateHUD() {
+    const pressure = elevationToPressure(state.elevation) + state.pressureOffset;
+    const activeNode =
+      state.activeNodeIndex >= 0 ? state.nodes[state.activeNodeIndex] : null;
+    const totalNodes = state.nodes.length || GLYPHS.length;
+    const doneNodes = state.discoveredNodes.size;
+
     hudElevation.textContent = `${Math.round(state.elevation)} m`;
+    hudTarget.textContent = activeNode ? `${activeNode.targetElevation} m` : "—";
+    hudPressure.textContent = `${pressure.toFixed(1)} hPa`;
+    hudScore.textContent = `${state.score}`;
     hudGlyphs.textContent = `${state.glyphs}`;
     hudLevel.textContent = `${state.selectedLevel}`;
+
+    // Game state badge
+    if (doneNodes >= totalNodes && totalNodes > 0) {
+      hudState.textContent = "COMPLETE";
+    } else if (state.activeNodeIndex >= 0 && state.discoveredNodes.has(state.activeNodeIndex)) {
+      hudState.textContent = "LOCKED";
+    } else {
+      hudState.textContent = "CALIBRATING";
+    }
+
+    // Heat, energy, and measurement progress bars
+    const heatPct = Math.max(0, Math.min(100, ((state.tubeTemp + 10) / 90) * 100));
+    hudHeatFill.style.width = `${heatPct.toFixed(1)}%`;
+    hudHeatVal.textContent = `${Math.round(state.tubeTemp)}°C`;
+
+    const energyPct = Math.max(0, Math.min(100, state.energy));
+    hudEnergyFill.style.width = `${energyPct.toFixed(1)}%`;
+    hudEnergyVal.textContent = `${Math.round(energyPct)}%`;
+
+    const progressPct = totalNodes > 0 ? (doneNodes / totalNodes) * 100 : 0;
+    hudProgressFill.style.width = `${progressPct.toFixed(1)}%`;
+    hudProgressVal.textContent = `${doneNodes} / ${totalNodes}`;
+
     updateBarometer();
   }
 
@@ -208,6 +252,8 @@
     state.mode = "playing";
     state.elevation = 0;
     state.glyphs = 0;
+    state.score = 0;
+    state.energy = 100;
     state.nodes = buildLevelNodes(state.maxElevation);
     state.activeNodeIndex = 0;
     state.hoveredNodeIndex = -1;
@@ -311,11 +357,16 @@
     if (state.mode === "playing") {
       const rate = 28; // °C per second
       let changed = false;
-      if (state.keys.heat && !state.keys.cool) {
+      if (state.keys.heat && !state.keys.cool && state.energy > 0) {
         state.tubeTemp = Math.min(80, state.tubeTemp + rate * dt);
+        state.energy = Math.max(0, state.energy - 14 * dt);
         changed = true;
-      } else if (state.keys.cool && !state.keys.heat) {
+      } else if (state.keys.cool && !state.keys.heat && state.energy > 0) {
         state.tubeTemp = Math.max(-10, state.tubeTemp - rate * dt);
+        state.energy = Math.max(0, state.energy - 14 * dt);
+        changed = true;
+      } else if (state.energy < 100) {
+        state.energy = Math.min(100, state.energy + 10 * dt);
         changed = true;
       }
 
@@ -332,6 +383,7 @@
           if (Math.abs(currentPressure - activeNode.targetPressure) <= 0.8) {
             state.discoveredNodes.add(state.activeNodeIndex);
             state.glyphs = state.discoveredNodes.size;
+            state.score += 200;
           }
         }
 
