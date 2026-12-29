@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glyph Hypsometer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" aria-label="Glyph Hypsometer Game Canvas"></canvas>
+
+    <header id="hud" aria-live="polite">
+      <div class="hud-item">
+        <span class="hud-label">ELEVATION</span>
+        <span id="hud-elevation" class="hud-value">0 m</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">GLYPHS</span>
+        <span id="hud-glyphs" class="hud-value">0</span>
+      </div>
+    </header>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
