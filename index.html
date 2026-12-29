@@ -71,6 +71,31 @@
           <span id="baro-zone" class="stat-val accent">BASE</span>
         </div>
       </div>
+
+      <!-- Barometric Tube (Heating / Cooling) -->
+      <div class="tube-section" aria-label="Barometric Tube">
+        <div class="tube-header">
+          <span class="stat-label">THERMAL TUBE</span>
+          <span id="tube-status" class="tube-status">STABLE</span>
+        </div>
+        <div class="tube-layout">
+          <div class="tube-glass" role="meter" aria-label="Tube pressure level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+            <div id="tube-fluid" class="tube-fluid"></div>
+            <div class="tube-ticks" aria-hidden="true"></div>
+          </div>
+          <div class="tube-readouts">
+            <div class="stat-row">
+              <span class="stat-label">TEMP</span>
+              <span id="tube-temp" class="stat-val">20°C</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">DELTA</span>
+              <span id="tube-delta" class="stat-val">0.0 hPa</span>
+            </div>
+            <p class="tube-hint">W / ↑ Heat &nbsp;·&nbsp; S / ↓ Cool</p>
+          </div>
+        </div>
+      </div>
     </aside>
 
     <!-- Main Menu Overlay -->
@@ -115,8 +140,8 @@
         <ul class="instructions-list">
           <li>Observe the glowing ancient glyphs carved along the sandstone monolith.</li>
           <li>Use the vertical hypsometer elevation markings on the right edge to gauge height.</li>
+          <li>Hold <strong>W / ↑</strong> to heat the barometric tube (increase pressure) or <strong>S / ↓</strong> to cool it (decrease pressure).</li>
           <li>Select a level from the menu to challenge higher monolith tiers (100 m, 200 m, or 300 m).</li>
-          <li>Track your current elevation and discovered glyphs in the top-left HUD.</li>
         </ul>
         <button id="btn-back" class="btn btn-primary" type="button">BACK TO MENU</button>
       </div>

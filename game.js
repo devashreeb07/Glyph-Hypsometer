@@ -16,6 +16,10 @@
   const baroZone = document.getElementById("baro-zone");
   const gaugeNeedle = document.getElementById("gauge-needle");
   const gaugeArc = document.getElementById("gauge-arc");
+  const tubeFluid = document.getElementById("tube-fluid");
+  const tubeTempEl = document.getElementById("tube-temp");
+  const tubeDeltaEl = document.getElementById("tube-delta");
+  const tubeStatusEl = document.getElementById("tube-status");
 
   const mainMenu = document.getElementById("main-menu");
   const instructionsModal = document.getElementById("instructions-modal");
@@ -40,6 +44,12 @@
     hoveredNodeIndex: -1,
     activeNodeIndex: -1,
     discoveredNodes: new Set(),
+    tubeTemp: 20,        // °C (-10 to 80)
+    pressureOffset: 0,   // hPa offset caused by heating/cooling
+    keys: {
+      heat: false,
+      cool: false,
+    },
     elapsed: 0,
     lastTime: 0,
     dust: [],
@@ -112,7 +122,8 @@
   function updateBarometer() {
     const elev = Math.max(0, Math.min(state.maxElevation, state.elevation));
     const ratio = state.maxElevation > 0 ? elev / state.maxElevation : 0;
-    const pressure = elevationToPressure(elev);
+    const basePressure = elevationToPressure(elev);
+    const pressure = basePressure + state.pressureOffset;
 
     baroPressure.textContent = pressure.toFixed(1);
     baroAltitude.textContent = `${Math.round(elev)} m`;
@@ -120,9 +131,30 @@
     baroNode.textContent =
       state.activeNodeIndex >= 0 ? `N-${state.activeNodeIndex + 1}` : "—";
 
-    const angle = -70 + ratio * 140;
+    const pressureRatio = Math.max(0, Math.min(1, (pressure - 970) / 70));
+    const angle = -70 + pressureRatio * 140;
     gaugeNeedle.setAttribute("transform", `rotate(${angle.toFixed(1)} 90 92)`);
-    gaugeArc.style.strokeDashoffset = `${Math.round(220 * (1 - ratio))}`;
+    gaugeArc.style.strokeDashoffset = `${Math.round(220 * (1 - pressureRatio))}`;
+
+    // Update barometric tube visual
+    const tempRatio = (state.tubeTemp + 10) / 90; // 0..1 across -10..80°C
+    const fluidPct = Math.max(6, Math.min(96, 8 + tempRatio * 88));
+    tubeFluid.style.height = `${fluidPct.toFixed(1)}%`;
+    tubeTempEl.textContent = `${Math.round(state.tubeTemp)}°C`;
+
+    const sign = state.pressureOffset > 0.04 ? "+" : "";
+    tubeDeltaEl.textContent = `${sign}${state.pressureOffset.toFixed(1)} hPa`;
+
+    if (state.keys.heat && !state.keys.cool) {
+      tubeStatusEl.textContent = "HEATING";
+      tubeStatusEl.className = "tube-status heating";
+    } else if (state.keys.cool && !state.keys.heat) {
+      tubeStatusEl.textContent = "COOLING";
+      tubeStatusEl.className = "tube-status cooling";
+    } else {
+      tubeStatusEl.textContent = "STABLE";
+      tubeStatusEl.className = "tube-status";
+    }
   }
 
   function updateHUD() {
@@ -152,6 +184,10 @@
     state.activeNodeIndex = -1;
     state.hoveredNodeIndex = -1;
     state.discoveredNodes.clear();
+    state.tubeTemp = 20;
+    state.pressureOffset = 0;
+    state.keys.heat = false;
+    state.keys.cool = false;
     mainMenu.classList.add("hidden");
     instructionsModal.classList.add("hidden");
     hud.classList.remove("hidden");
@@ -217,10 +253,55 @@
       state.elevation = Math.max(0, Math.min(state.maxElevation, ratio * state.maxElevation));
       updateHUD();
     });
+
+    // Keyboard controls for barometric tube heating & cooling
+    window.addEventListener("keydown", (e) => {
+      if (state.mode !== "playing") return;
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        state.keys.heat = true;
+      } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S" || e.key === "-") {
+        e.preventDefault();
+        state.keys.cool = true;
+      } else if (e.key === "r" || e.key === "R") {
+        state.tubeTemp = 20;
+        state.pressureOffset = 0;
+        updateBarometer();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === "+" || e.key === "=") {
+        state.keys.heat = false;
+      } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S" || e.key === "-") {
+        state.keys.cool = false;
+      }
+    });
   }
 
   function update(dt) {
     state.elapsed += dt;
+
+    // Barometric tube heating & cooling simulation
+    if (state.mode === "playing") {
+      const rate = 28; // °C per second
+      let changed = false;
+      if (state.keys.heat && !state.keys.cool) {
+        state.tubeTemp = Math.min(80, state.tubeTemp + rate * dt);
+        changed = true;
+      } else if (state.keys.cool && !state.keys.heat) {
+        state.tubeTemp = Math.max(-10, state.tubeTemp - rate * dt);
+        changed = true;
+      }
+
+      if (changed) {
+        // 0.35 hPa per °C away from 20°C baseline
+        state.pressureOffset = (state.tubeTemp - 20) * 0.35;
+        updateBarometer();
+      } else if (tubeStatusEl.textContent !== "STABLE") {
+        updateBarometer();
+      }
+    }
 
     for (const mote of state.dust) {
       mote.x += mote.speedX * dt;
