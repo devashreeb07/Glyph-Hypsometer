@@ -259,17 +259,24 @@
       });
     }
 
-    // Level 3: Apex Monolith
-    const fractions = [0.85, 0.68, 0.50, 0.32, 0.14];
+    // Level 3: Apex Monolith Mastery — varied elevations, tighter tolerances, final challenges
+    const specs = [
+      { frac: 0.16, tol: 1.2, challenge: "High Draft" },
+      { frac: 0.37, tol: 1.1, challenge: "Thermal Spike" },
+      { frac: 0.58, tol: 1.0, challenge: "Ridge Shear" },
+      { frac: 0.79, tol: 0.9, challenge: "Thin Air" },
+      { frac: 0.98, tol: 0.8, challenge: "Apex Crown" },
+    ];
     return GLYPHS.map((g, idx) => {
-      const targetElev = Math.round(maxElev * fractions[idx]);
+      const s = specs[idx];
+      const targetElev = Math.round(maxElev * s.frac);
       return {
         id: `N-${idx + 1}`,
         relY: g.relY,
         targetElevation: targetElev,
         targetPressure: elevationToPressure(targetElev),
-        tolerance: 1.2,
-        challenge: "",
+        tolerance: s.tol,
+        challenge: s.challenge,
       };
     });
   }
@@ -597,6 +604,8 @@
       setFeedback("LEVEL 1: Match N-1 pressure (±1.5 hPa)");
     } else if (state.selectedLevel === 2) {
       setFeedback("LEVEL 2: Tide Reversal — compensate for shifting pressure");
+    } else if (state.selectedLevel === 3) {
+      setFeedback("LEVEL 3: Monolith Mastery — stabilize wind & precision targets");
     } else {
       setFeedback("");
     }
@@ -849,11 +858,20 @@
 
   function drawSky(w, h) {
     const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.82);
-    skyGrad.addColorStop(0.0, "#1d1424");
-    skyGrad.addColorStop(0.28, "#4b2630");
-    skyGrad.addColorStop(0.58, "#a85636");
-    skyGrad.addColorStop(0.82, "#df964f");
-    skyGrad.addColorStop(1.0, "#f5c97a");
+    if (state.selectedLevel === 3) {
+      // Advanced Level 3 twilight-crimson mastery atmosphere
+      skyGrad.addColorStop(0.0, "#120c1e");
+      skyGrad.addColorStop(0.32, "#351a38");
+      skyGrad.addColorStop(0.62, "#873d2c");
+      skyGrad.addColorStop(0.85, "#c9743f");
+      skyGrad.addColorStop(1.0, "#edb46a");
+    } else {
+      skyGrad.addColorStop(0.0, "#1d1424");
+      skyGrad.addColorStop(0.28, "#4b2630");
+      skyGrad.addColorStop(0.58, "#a85636");
+      skyGrad.addColorStop(0.82, "#df964f");
+      skyGrad.addColorStop(1.0, "#f5c97a");
+    }
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, w, h);
 
@@ -1247,6 +1265,18 @@
     vig.addColorStop(1, "rgba(18, 8, 4, 0.45)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
+
+    // Apex aura around the monolith crown in Level 3
+    if (state.selectedLevel === 3) {
+      const m = getMonolithMetrics(w, h);
+      const pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 1.8);
+      const aura = ctx.createRadialGradient(m.cx, m.monoTop + 20, 10, m.cx, m.monoTop + 20, 140 + pulse * 24);
+      aura.addColorStop(0, "rgba(94, 231, 210, 0.22)");
+      aura.addColorStop(0.5, "rgba(255, 198, 112, 0.08)");
+      aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, w, h);
+    }
   }
 
   function drawMeasurementInterface(w, h) {
