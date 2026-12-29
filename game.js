@@ -63,9 +63,12 @@
   const completeMeasurements = document.getElementById("complete-measurements");
   const completeTime = document.getElementById("complete-time");
   const completeGrade = document.getElementById("complete-grade");
+  const completeUnlock = document.getElementById("complete-unlock");
   const btnNextLevel = document.getElementById("btn-next-level");
   const btnReplayLevel = document.getElementById("btn-replay-level");
   const btnMenuComplete = document.getElementById("btn-menu-complete");
+  const levelCard3 = document.getElementById("level-card-3");
+  const level3Meta = document.getElementById("level-3-meta");
 
   const mainMenu = document.getElementById("main-menu");
   const instructionsModal = document.getElementById("instructions-modal");
@@ -78,6 +81,8 @@
   const state = {
     mode: "menu",
     paused: false,
+    level3Unlocked: false,
+    bestScores: {},
     selectedLevel: 1,
     maxElevation: 100,
     width: 0,
@@ -453,12 +458,39 @@
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   }
 
+  function syncLevelUnlockUI() {
+    if (!levelCard3 || !level3Meta) return;
+    if (state.level3Unlocked) {
+      levelCard3.classList.remove("locked");
+      levelCard3.removeAttribute("aria-disabled");
+      level3Meta.textContent = "0 – 300 m";
+    } else {
+      levelCard3.classList.add("locked");
+      levelCard3.setAttribute("aria-disabled", "true");
+      level3Meta.textContent = "Locked · Complete II";
+    }
+  }
+
   function showLevelComplete() {
     state.keys.heat = false;
     state.keys.cool = false;
     const totalNodes = state.nodes.length || GLYPHS.length;
     const doneNodes = state.discoveredNodes.size;
     const accuracy = state.attempts > 0 ? Math.min(1, doneNodes / state.attempts) : 1;
+
+    // Track best score per level
+    const prevBest = state.bestScores[state.selectedLevel] || 0;
+    if (state.score > prevBest) {
+      state.bestScores[state.selectedLevel] = state.score;
+    }
+
+    // Completing Level 2 unlocks Level 3
+    let newlyUnlocked = false;
+    if (state.selectedLevel === 2 && !state.level3Unlocked) {
+      state.level3Unlocked = true;
+      newlyUnlocked = true;
+      syncLevelUnlockUI();
+    }
 
     let grade = "B · STEADY";
     if (accuracy >= 0.85 && state.levelTime <= 60) {
@@ -468,10 +500,16 @@
     }
 
     completeTitle.textContent = `LEVEL ${state.selectedLevel} COMPLETE`;
-    completeScore.textContent = `${state.score}`;
+    completeScore.textContent = `${state.score} (Best: ${state.bestScores[state.selectedLevel]})`;
     completeMeasurements.textContent = `${doneNodes} / ${totalNodes}`;
     completeTime.textContent = formatTime(state.levelTime);
     completeGrade.textContent = grade;
+
+    if (newlyUnlocked) {
+      completeUnlock.classList.remove("hidden");
+    } else {
+      completeUnlock.classList.add("hidden");
+    }
 
     if (state.selectedLevel >= 3) {
       btnNextLevel.classList.add("hidden");
@@ -573,9 +611,11 @@
 
     levelCards.forEach((card) => {
       card.addEventListener("click", () => {
+        const lvl = Number(card.dataset.level) || 1;
+        if (lvl === 3 && !state.level3Unlocked) return;
         levelCards.forEach((c) => c.classList.remove("active"));
         card.classList.add("active");
-        state.selectedLevel = Number(card.dataset.level) || 1;
+        state.selectedLevel = lvl;
         state.maxElevation = Number(card.dataset.max) || 100;
         updateHUD();
       });
@@ -1366,6 +1406,7 @@
   function init() {
     state.dust = createDustMotes(48);
     resize();
+    syncLevelUnlockUI();
     updateHUD();
     bindMenuEvents();
     window.addEventListener("resize", resize);

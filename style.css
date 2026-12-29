@@ -679,6 +679,18 @@ body {
   color: var(--accent-color);
 }
 
+.unlock-banner {
+  margin: -10px 0 18px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background-color: rgba(94, 231, 210, 0.14);
+  border: 1px solid rgba(94, 231, 210, 0.45);
+  color: var(--accent-color);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
 /* Main Menu & Modal Overlays */
 .overlay {
   position: absolute;
@@ -811,6 +823,16 @@ body {
   background-color: rgba(94, 231, 210, 0.14);
   border-color: var(--accent-color);
   box-shadow: 0 0 14px rgba(94, 231, 210, 0.18);
+}
+
+.level-card.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.level-card.locked:hover {
+  transform: none;
+  border-color: rgba(226, 174, 108, 0.28);
 }
 
 .level-num {
