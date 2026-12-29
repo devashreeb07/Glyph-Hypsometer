@@ -68,6 +68,8 @@
   const btnNextLevel = document.getElementById("btn-next-level");
   const btnReplayLevel = document.getElementById("btn-replay-level");
   const btnMenuComplete = document.getElementById("btn-menu-complete");
+  const levelCard2 = document.getElementById("level-card-2");
+  const level2Meta = document.getElementById("level-2-meta");
   const levelCard3 = document.getElementById("level-card-3");
   const level3Meta = document.getElementById("level-3-meta");
 
@@ -86,10 +88,14 @@
   const btnMenu = document.getElementById("btn-menu");
   const levelCards = document.querySelectorAll(".level-card");
 
+  const SAVE_KEY = "glyph_hypsometer_save_v1";
+
   const state = {
     mode: "menu",
     paused: false,
+    level2Unlocked: false,
     level3Unlocked: false,
+    completedLevels: {},
     bestScores: {},
     selectedLevel: 1,
     maxElevation: 100,
@@ -475,16 +481,63 @@
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   }
 
+  function saveProgress() {
+    try {
+      const payload = {
+        level2Unlocked: state.level2Unlocked,
+        level3Unlocked: state.level3Unlocked,
+        completedLevels: state.completedLevels,
+        bestScores: state.bestScores,
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage errors (e.g., private browsing quota)
+    }
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (data && typeof data === "object") {
+        state.level2Unlocked = Boolean(data.level2Unlocked);
+        state.level3Unlocked = Boolean(data.level3Unlocked);
+        if (data.completedLevels && typeof data.completedLevels === "object") {
+          state.completedLevels = data.completedLevels;
+        }
+        if (data.bestScores && typeof data.bestScores === "object") {
+          state.bestScores = data.bestScores;
+        }
+      }
+    } catch {
+      // Ignore malformed save data
+    }
+  }
+
   function syncLevelUnlockUI() {
-    if (!levelCard3 || !level3Meta) return;
-    if (state.level3Unlocked) {
-      levelCard3.classList.remove("locked");
-      levelCard3.removeAttribute("aria-disabled");
-      level3Meta.textContent = "0 – 300 m";
-    } else {
-      levelCard3.classList.add("locked");
-      levelCard3.setAttribute("aria-disabled", "true");
-      level3Meta.textContent = "Locked · Complete II";
+    if (levelCard2 && level2Meta) {
+      if (state.level2Unlocked) {
+        levelCard2.classList.remove("locked");
+        levelCard2.removeAttribute("aria-disabled");
+        level2Meta.textContent = state.completedLevels[2] ? "0 – 200 m · ✓" : "0 – 200 m";
+      } else {
+        levelCard2.classList.add("locked");
+        levelCard2.setAttribute("aria-disabled", "true");
+        level2Meta.textContent = "Locked · Complete I";
+      }
+    }
+
+    if (levelCard3 && level3Meta) {
+      if (state.level3Unlocked) {
+        levelCard3.classList.remove("locked");
+        levelCard3.removeAttribute("aria-disabled");
+        level3Meta.textContent = state.completedLevels[3] ? "0 – 300 m · ✓" : "0 – 300 m";
+      } else {
+        levelCard3.classList.add("locked");
+        levelCard3.setAttribute("aria-disabled", "true");
+        level3Meta.textContent = "Locked · Complete II";
+      }
     }
   }
 
@@ -506,19 +559,24 @@
     const doneNodes = state.discoveredNodes.size;
     const accuracy = state.attempts > 0 ? Math.min(1, doneNodes / state.attempts) : 1;
 
-    // Track best score per level
+    // Mark level completed and track best score
+    state.completedLevels[state.selectedLevel] = true;
     const prevBest = state.bestScores[state.selectedLevel] || 0;
     if (state.score > prevBest) {
       state.bestScores[state.selectedLevel] = state.score;
     }
 
-    // Completing Level 2 unlocks Level 3
-    let newlyUnlocked = false;
-    if (state.selectedLevel === 2 && !state.level3Unlocked) {
+    // Sequential progression: Level 1 unlocks 2; Level 2 unlocks 3
+    let unlockMsg = "";
+    if (state.selectedLevel === 1 && !state.level2Unlocked) {
+      state.level2Unlocked = true;
+      unlockMsg = "★ LEVEL II · WINDSWEPT TIER UNLOCKED!";
+    } else if (state.selectedLevel === 2 && !state.level3Unlocked) {
       state.level3Unlocked = true;
-      newlyUnlocked = true;
-      syncLevelUnlockUI();
+      unlockMsg = "★ LEVEL III · APEX MONOLITH UNLOCKED!";
     }
+    syncLevelUnlockUI();
+    saveProgress();
 
     let grade = "B · STEADY";
     if (accuracy >= 0.85 && state.levelTime <= 60) {
@@ -538,8 +596,8 @@
       completeTitle.textContent = `LEVEL ${state.selectedLevel} COMPLETE`;
       completeSubtitle.textContent =
         "All sandstone monolith nodes have been locked.";
-      completeUnlock.textContent = "★ LEVEL III · APEX MONOLITH UNLOCKED!";
-      if (newlyUnlocked) {
+      completeUnlock.textContent = unlockMsg;
+      if (unlockMsg) {
         completeUnlock.classList.remove("hidden");
       } else {
         completeUnlock.classList.add("hidden");
@@ -655,6 +713,7 @@
     levelCards.forEach((card) => {
       card.addEventListener("click", () => {
         const lvl = Number(card.dataset.level) || 1;
+        if (lvl === 2 && !state.level2Unlocked) return;
         if (lvl === 3 && !state.level3Unlocked) return;
         levelCards.forEach((c) => c.classList.remove("active"));
         card.classList.add("active");
@@ -1486,6 +1545,7 @@
 
   function init() {
     state.dust = createDustMotes(48);
+    loadProgress();
     resize();
     syncLevelUnlockUI();
     updateHUD();
