@@ -8,12 +8,12 @@
 }
 
 :root {
-  --bg-color: #0e1318;
-  --surface-color: #161d24;
-  --border-color: #2b3844;
-  --text-primary: #e6edf3;
-  --text-muted: #8b9bb0;
-  --accent-color: #4cc9a6;
+  --bg-color: #1a120c;
+  --surface-color: #261910;
+  --border-color: #6b4c30;
+  --text-primary: #f6e7cf;
+  --text-muted: #c9a77c;
+  --accent-color: #5ee7d2;
 }
 
 html,
@@ -33,7 +33,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at center, #161f28 0%, #0b0f14 100%);
+  background: radial-gradient(circle at center, #3b2616 0%, #160e09 100%);
 }
 
 #game-canvas {
@@ -55,13 +55,14 @@ body {
 }
 
 .hud-item {
-  background-color: rgba(22, 29, 36, 0.8);
-  border: 1px solid var(--border-color);
+  background-color: rgba(34, 21, 13, 0.72);
+  border: 1px solid rgba(214, 162, 100, 0.35);
   border-radius: 6px;
   padding: 8px 14px;
   display: flex;
   flex-direction: column;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
 .hud-label {
