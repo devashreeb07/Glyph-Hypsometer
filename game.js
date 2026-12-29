@@ -59,6 +59,7 @@
 
   const completeModal = document.getElementById("complete-modal");
   const completeTitle = document.getElementById("complete-title");
+  const completeSubtitle = document.getElementById("complete-subtitle");
   const completeScore = document.getElementById("complete-score");
   const completeMeasurements = document.getElementById("complete-measurements");
   const completeTime = document.getElementById("complete-time");
@@ -507,17 +508,29 @@
       grade = "A · SKILLED";
     }
 
-    completeTitle.textContent = `LEVEL ${state.selectedLevel} COMPLETE`;
+    if (state.selectedLevel === 3) {
+      completeTitle.textContent = "FINAL VICTORY";
+      completeSubtitle.textContent =
+        "You have calibrated all 3 sandstone monolith tiers and achieved Monolith Mastery.";
+      completeUnlock.textContent =
+        "★ ALL MONOLITH TIERS COMPLETE — MASTER HYPSOMETRIST";
+      completeUnlock.classList.remove("hidden");
+    } else {
+      completeTitle.textContent = `LEVEL ${state.selectedLevel} COMPLETE`;
+      completeSubtitle.textContent =
+        "All sandstone monolith nodes have been locked.";
+      completeUnlock.textContent = "★ LEVEL III · APEX MONOLITH UNLOCKED!";
+      if (newlyUnlocked) {
+        completeUnlock.classList.remove("hidden");
+      } else {
+        completeUnlock.classList.add("hidden");
+      }
+    }
+
     completeScore.textContent = `${state.score} (Best: ${state.bestScores[state.selectedLevel]})`;
     completeMeasurements.textContent = `${doneNodes} / ${totalNodes}`;
     completeTime.textContent = formatTime(state.levelTime);
     completeGrade.textContent = grade;
-
-    if (newlyUnlocked) {
-      completeUnlock.classList.remove("hidden");
-    } else {
-      completeUnlock.classList.add("hidden");
-    }
 
     if (state.selectedLevel >= 3) {
       btnNextLevel.classList.add("hidden");
