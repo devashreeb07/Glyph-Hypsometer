@@ -288,14 +288,15 @@
     const pressure =
       basePressure + state.pressureOffset + state.tideOffset + state.windOffset;
 
-    if (state.selectedLevel === 2) {
+    if (state.selectedLevel >= 2) {
       tideRow.classList.remove("hidden");
       tideBanner.classList.remove("hidden");
       const tideSign = state.tideOffset > 0.04 ? "+" : "";
       const arrow = state.tideDirection > 0 ? "↑" : "↓";
       baroTide.textContent = `${tideSign}${state.tideOffset.toFixed(1)} hPa ${arrow}`;
 
-      const remaining = Math.max(0, 10 - state.tideTimer);
+      const tideInterval = state.selectedLevel === 3 ? 9 : 10;
+      const remaining = Math.max(0, tideInterval - state.tideTimer);
       const isWarning = remaining <= 2.5;
       tideBanner.classList.toggle("ebb", state.tideDirection < 0 && !isWarning);
       tideBanner.classList.toggle("warning", isWarning);
@@ -763,9 +764,11 @@
     if (state.mode === "playing" && !state.paused && completeModal.classList.contains("hidden")) {
       state.levelTime += dt;
 
-      // Level 2: Alternating Flood (rising) and Ebb (falling) tide intervals
-      if (state.selectedLevel === 2) {
-        const TIDE_INTERVAL = 10;
+      // Levels 2 & 3: Alternating Flood (rising) and Ebb (falling) tide intervals
+      if (state.selectedLevel >= 2) {
+        const TIDE_INTERVAL = state.selectedLevel === 3 ? 9 : 10;
+        const tideRate = state.selectedLevel === 3 ? 0.50 : 0.45;
+        const tideCap = state.selectedLevel === 3 ? 2.8 : 2.5;
         state.tideTimer += dt;
         if (state.tideTimer >= TIDE_INTERVAL) {
           state.tideTimer = 0;
@@ -776,8 +779,8 @@
               : "TIDE SHIFT → EBB (FALLING)"
           );
         }
-        state.tideOffset += state.tideDirection * 0.45 * dt;
-        state.tideOffset = Math.max(-2.5, Math.min(2.5, state.tideOffset));
+        state.tideOffset += state.tideDirection * tideRate * dt;
+        state.tideOffset = Math.max(-tideCap, Math.min(tideCap, state.tideOffset));
       } else {
         state.tideOffset = 0;
         state.tideDirection = 1;
@@ -786,15 +789,17 @@
 
       // Levels 2 & 3: Manageable desert wind gust cycle (calm -> warning -> active)
       if (state.selectedLevel >= 2) {
-        const cycleLen = 14;
+        const cycleLen = state.selectedLevel === 3 ? 12 : 14;
+        const warnAt = cycleLen - 6;
+        const activeAt = cycleLen - 4;
         state.windTimer = (state.windTimer + dt) % cycleLen;
-        if (state.windTimer >= 8 && state.windTimer < 10) {
+        if (state.windTimer >= warnAt && state.windTimer < activeAt) {
           state.windState = "warning";
           state.windOffset *= 0.92;
-        } else if (state.windTimer >= 10) {
+        } else if (state.windTimer >= activeAt) {
           state.windState = "active";
-          const strength = state.selectedLevel === 3 ? 1.8 : 1.0;
-          state.windOffset = Math.sin(state.elapsed * 3.2) * strength;
+          const strength = state.selectedLevel === 3 ? 1.5 : 1.0;
+          state.windOffset = Math.sin(state.elapsed * 3.0) * strength;
         } else {
           state.windState = "calm";
           state.windOffset *= 0.9;
@@ -1382,8 +1387,9 @@
   }
 
   function drawTideOverlay(w, h) {
-    if (state.selectedLevel !== 2) return;
-    const waveRatio = (state.tideOffset + 2.2) / 4.4; // 0..1
+    if (state.selectedLevel < 2) return;
+    const cap = state.selectedLevel === 3 ? 2.8 : 2.5;
+    const waveRatio = (state.tideOffset + cap) / (cap * 2); // 0..1
     const baseLevel = h * (0.86 - waveRatio * 0.14);
 
     ctx.save();
