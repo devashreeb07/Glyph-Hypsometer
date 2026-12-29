@@ -193,6 +193,40 @@
       </div>
     </section>
 
+    <!-- Level Completion Overlay -->
+    <section id="complete-modal" class="overlay hidden" aria-label="Level Complete">
+      <div class="menu-panel complete-panel">
+        <p class="menu-eyebrow">CALIBRATION VERIFIED</p>
+        <h2 id="complete-title" class="modal-title">LEVEL 1 COMPLETE</h2>
+        <p id="complete-subtitle" class="menu-subtitle">All sandstone monolith nodes have been locked.</p>
+
+        <div class="complete-stats">
+          <div class="complete-stat">
+            <span class="hud-label">SCORE</span>
+            <span id="complete-score" class="complete-value">1000</span>
+          </div>
+          <div class="complete-stat">
+            <span class="hud-label">MEASUREMENTS</span>
+            <span id="complete-measurements" class="complete-value">5 / 5</span>
+          </div>
+          <div class="complete-stat">
+            <span class="hud-label">TIME</span>
+            <span id="complete-time" class="complete-value">0:00</span>
+          </div>
+          <div class="complete-stat">
+            <span class="hud-label">PERFORMANCE</span>
+            <span id="complete-grade" class="complete-value accent">A · SKILLED</span>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-next-level" class="btn btn-primary" type="button">NEXT LEVEL</button>
+          <button id="btn-replay-level" class="btn btn-secondary" type="button">REPLAY LEVEL</button>
+          <button id="btn-menu-complete" class="btn btn-secondary" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Main Menu Overlay -->
     <main id="main-menu" class="overlay" aria-label="Main Menu">
       <div class="menu-panel">

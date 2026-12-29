@@ -49,6 +49,16 @@
   const btnRestartPause = document.getElementById("btn-restart-pause");
   const btnMenuPause = document.getElementById("btn-menu-pause");
 
+  const completeModal = document.getElementById("complete-modal");
+  const completeTitle = document.getElementById("complete-title");
+  const completeScore = document.getElementById("complete-score");
+  const completeMeasurements = document.getElementById("complete-measurements");
+  const completeTime = document.getElementById("complete-time");
+  const completeGrade = document.getElementById("complete-grade");
+  const btnNextLevel = document.getElementById("btn-next-level");
+  const btnReplayLevel = document.getElementById("btn-replay-level");
+  const btnMenuComplete = document.getElementById("btn-menu-complete");
+
   const mainMenu = document.getElementById("main-menu");
   const instructionsModal = document.getElementById("instructions-modal");
   const btnPlay = document.getElementById("btn-play");
@@ -76,6 +86,8 @@
     nodes: [],           // Predefined measurement nodes for current level
     score: 0,
     energy: 100,         // 0..100 %
+    levelTime: 0,        // seconds spent in current level
+    attempts: 0,         // total confirmation attempts
     tubeTemp: 20,        // °C (-10 to 80)
     pressureOffset: 0,   // hPa offset caused by heating/cooling
     keys: {
@@ -305,6 +317,7 @@
     mainMenu.classList.remove("hidden");
     instructionsModal.classList.add("hidden");
     pauseModal.classList.add("hidden");
+    completeModal.classList.add("hidden");
     hud.classList.add("hidden");
     barometerPanel.classList.add("hidden");
     objectivesPanel.classList.add("hidden");
@@ -330,6 +343,41 @@
     }
   }
 
+  function formatTime(totalSeconds) {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = Math.floor(totalSeconds % 60);
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  }
+
+  function showLevelComplete() {
+    state.keys.heat = false;
+    state.keys.cool = false;
+    const totalNodes = state.nodes.length || GLYPHS.length;
+    const doneNodes = state.discoveredNodes.size;
+    const accuracy = state.attempts > 0 ? Math.min(1, doneNodes / state.attempts) : 1;
+
+    let grade = "B · STEADY";
+    if (accuracy >= 0.85 && state.levelTime <= 60) {
+      grade = "S · MASTER";
+    } else if (accuracy >= 0.65 || state.levelTime <= 90) {
+      grade = "A · SKILLED";
+    }
+
+    completeTitle.textContent = `LEVEL ${state.selectedLevel} COMPLETE`;
+    completeScore.textContent = `${state.score}`;
+    completeMeasurements.textContent = `${doneNodes} / ${totalNodes}`;
+    completeTime.textContent = formatTime(state.levelTime);
+    completeGrade.textContent = grade;
+
+    if (state.selectedLevel >= 3) {
+      btnNextLevel.classList.add("hidden");
+    } else {
+      btnNextLevel.classList.remove("hidden");
+    }
+
+    completeModal.classList.remove("hidden");
+  }
+
   function confirmMeasurement() {
     if (state.mode !== "playing" || state.paused) return;
     const activeNode =
@@ -341,6 +389,7 @@
       return;
     }
 
+    state.attempts += 1;
     const currentPressure =
       elevationToPressure(state.elevation) + state.pressureOffset;
     const diff = currentPressure - activeNode.targetPressure;
@@ -359,6 +408,7 @@
         setFeedback(`${activeNode.id} LOCKED +200 → NEXT ${state.nodes[nextIdx].id}`);
       } else {
         setFeedback(`LEVEL ${state.selectedLevel} COMPLETE! SCORE ${state.score}`);
+        showLevelComplete();
       }
       updateHUD();
     } else {
@@ -374,6 +424,8 @@
     state.glyphs = 0;
     state.score = 0;
     state.energy = 100;
+    state.levelTime = 0;
+    state.attempts = 0;
     state.nodes = buildLevelNodes(state.maxElevation);
     state.activeNodeIndex = 0;
     state.hoveredNodeIndex = -1;
@@ -385,6 +437,7 @@
     mainMenu.classList.add("hidden");
     instructionsModal.classList.add("hidden");
     pauseModal.classList.add("hidden");
+    completeModal.classList.add("hidden");
     hud.classList.remove("hidden");
     barometerPanel.classList.remove("hidden");
     objectivesPanel.classList.remove("hidden");
@@ -523,13 +576,28 @@
       setFeedback("RESTARTED");
     });
     btnMenuPause.addEventListener("click", showMenu);
+
+    btnNextLevel.addEventListener("click", () => {
+      if (state.selectedLevel < 3) {
+        state.selectedLevel += 1;
+        state.maxElevation = state.selectedLevel * 100;
+        levelCards.forEach((c) => {
+          c.classList.toggle("active", Number(c.dataset.level) === state.selectedLevel);
+        });
+      }
+      startGame();
+    });
+
+    btnReplayLevel.addEventListener("click", startGame);
+    btnMenuComplete.addEventListener("click", showMenu);
   }
 
   function update(dt) {
     state.elapsed += dt;
 
     // Barometric tube heating & cooling simulation
-    if (state.mode === "playing" && !state.paused) {
+    if (state.mode === "playing" && !state.paused && completeModal.classList.contains("hidden")) {
+      state.levelTime += dt;
       const rate = 28; // °C per second
       let changed = false;
       if (state.keys.heat && !state.keys.cool && state.energy > 0) {
