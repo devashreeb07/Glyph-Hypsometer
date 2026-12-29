@@ -259,6 +259,58 @@ body {
   color: var(--accent-color);
 }
 
+/* Tide Reversal Indicator Banner */
+#tide-banner {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background-color: rgba(20, 44, 46, 0.85);
+  border: 1px solid rgba(94, 231, 210, 0.55);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  z-index: 14;
+  pointer-events: none;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+#tide-banner.ebb {
+  background-color: rgba(46, 28, 18, 0.88);
+  border-color: rgba(255, 194, 112, 0.55);
+}
+
+#tide-banner.warning {
+  background-color: rgba(74, 30, 18, 0.92);
+  border-color: #ff8c52;
+  box-shadow: 0 0 18px rgba(255, 140, 82, 0.45);
+}
+
+.tide-dir {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-color);
+}
+
+#tide-banner.ebb .tide-dir {
+  color: #ffd27a;
+}
+
+#tide-banner.warning .tide-dir {
+  color: #ff9c5a;
+}
+
+.tide-msg {
+  font-size: 0.7rem;
+  color: #f4e2c6;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Barometric Instrument Panel */
 #barometer-panel {
   position: absolute;

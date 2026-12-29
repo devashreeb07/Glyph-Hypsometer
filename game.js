@@ -31,6 +31,9 @@
   const baroZone = document.getElementById("baro-zone");
   const tideRow = document.getElementById("tide-row");
   const baroTide = document.getElementById("baro-tide");
+  const tideBanner = document.getElementById("tide-banner");
+  const tideBannerDir = document.getElementById("tide-banner-dir");
+  const tideBannerMsg = document.getElementById("tide-banner-msg");
   const gaugeNeedle = document.getElementById("gauge-needle");
   const gaugeArc = document.getElementById("gauge-arc");
   const tubeFluid = document.getElementById("tube-fluid");
@@ -93,6 +96,8 @@
     tubeTemp: 20,        // °C (-10 to 80)
     pressureOffset: 0,   // hPa offset caused by heating/cooling
     tideOffset: 0,       // hPa offset caused by Level 2 tide reversal
+    tideDirection: 1,    // 1 = flood (rising), -1 = ebb (falling)
+    tideTimer: 0,        // seconds elapsed in current tide interval
     keys: {
       heat: false,
       cool: false,
@@ -230,11 +235,30 @@
 
     if (state.selectedLevel === 2) {
       tideRow.classList.remove("hidden");
+      tideBanner.classList.remove("hidden");
       const tideSign = state.tideOffset > 0.04 ? "+" : "";
-      const tidePhase = Math.cos(state.elapsed * 0.45) >= 0 ? "↑" : "↓";
-      baroTide.textContent = `${tideSign}${state.tideOffset.toFixed(1)} hPa ${tidePhase}`;
+      const arrow = state.tideDirection > 0 ? "↑" : "↓";
+      baroTide.textContent = `${tideSign}${state.tideOffset.toFixed(1)} hPa ${arrow}`;
+
+      const remaining = Math.max(0, 10 - state.tideTimer);
+      const isWarning = remaining <= 2.5;
+      tideBanner.classList.toggle("ebb", state.tideDirection < 0 && !isWarning);
+      tideBanner.classList.toggle("warning", isWarning);
+
+      if (isWarning) {
+        const nextName = state.tideDirection > 0 ? "EBB" : "FLOOD";
+        tideBannerDir.textContent = "⚠ TIDE REVERSING";
+        tideBannerMsg.textContent = `Switching to ${nextName} in ${remaining.toFixed(1)}s`;
+      } else if (state.tideDirection > 0) {
+        tideBannerDir.textContent = "▲ FLOOD TIDE";
+        tideBannerMsg.textContent = `Pressure rising · ${Math.ceil(remaining)}s`;
+      } else {
+        tideBannerDir.textContent = "▼ EBB TIDE";
+        tideBannerMsg.textContent = `Pressure falling · ${Math.ceil(remaining)}s`;
+      }
     } else {
       tideRow.classList.add("hidden");
+      tideBanner.classList.add("hidden");
     }
 
     baroPressure.textContent = pressure.toFixed(1);
@@ -336,6 +360,7 @@
     hud.classList.add("hidden");
     barometerPanel.classList.add("hidden");
     objectivesPanel.classList.add("hidden");
+    tideBanner.classList.add("hidden");
     controlsBar.classList.add("hidden");
   }
 
@@ -448,6 +473,8 @@
     state.tubeTemp = 20;
     state.pressureOffset = 0;
     state.tideOffset = 0;
+    state.tideDirection = 1;
+    state.tideTimer = 0;
     state.keys.heat = false;
     state.keys.cool = false;
     mainMenu.classList.add("hidden");
@@ -617,11 +644,25 @@
     if (state.mode === "playing" && !state.paused && completeModal.classList.contains("hidden")) {
       state.levelTime += dt;
 
-      // Level 2: Tide Reversal environmental pressure wave
+      // Level 2: Alternating Flood (rising) and Ebb (falling) tide intervals
       if (state.selectedLevel === 2) {
-        state.tideOffset = Math.sin(state.elapsed * 0.45) * 2.2;
+        const TIDE_INTERVAL = 10;
+        state.tideTimer += dt;
+        if (state.tideTimer >= TIDE_INTERVAL) {
+          state.tideTimer = 0;
+          state.tideDirection *= -1;
+          setFeedback(
+            state.tideDirection > 0
+              ? "TIDE SHIFT → FLOOD (RISING)"
+              : "TIDE SHIFT → EBB (FALLING)"
+          );
+        }
+        state.tideOffset += state.tideDirection * 0.45 * dt;
+        state.tideOffset = Math.max(-2.5, Math.min(2.5, state.tideOffset));
       } else {
         state.tideOffset = 0;
+        state.tideDirection = 1;
+        state.tideTimer = 0;
       }
 
       const rate = 28; // °C per second
