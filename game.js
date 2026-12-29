@@ -149,8 +149,11 @@
   }
 
   function buildLevelNodes(maxElev) {
-    // Five predefined measurement nodes scaled to the selected level height
-    const fractions = [0.85, 0.68, 0.50, 0.32, 0.14];
+    // Level 1 uses simple, evenly spaced beginner targets with no disturbances
+    const fractions =
+      state.selectedLevel === 1
+        ? [0.20, 0.40, 0.60, 0.80, 1.00]
+        : [0.85, 0.68, 0.50, 0.32, 0.14];
     return GLYPHS.map((g, idx) => {
       const targetElev = Math.round(maxElev * fractions[idx]);
       return {
@@ -300,7 +303,8 @@
       elevationToPressure(state.elevation) + state.pressureOffset;
     const diff = currentPressure - activeNode.targetPressure;
 
-    if (Math.abs(diff) <= 1.2) {
+    const tolerance = state.selectedLevel === 1 ? 1.5 : 1.2;
+    if (Math.abs(diff) <= tolerance) {
       state.discoveredNodes.add(state.activeNodeIndex);
       state.glyphs = state.discoveredNodes.size;
       state.score += 200;
@@ -333,7 +337,11 @@
     hud.classList.remove("hidden");
     barometerPanel.classList.remove("hidden");
     controlsBar.classList.remove("hidden");
-    setFeedback("");
+    if (state.selectedLevel === 1) {
+      setFeedback("LEVEL 1: Match N-1 pressure (±1.5 hPa)");
+    } else {
+      setFeedback("");
+    }
     updateHUD();
   }
 
@@ -875,8 +883,10 @@
     ctx.fill();
     ctx.restore();
 
-    // Floating desert dust motes
-    for (const mote of state.dust) {
+    // Floating desert dust motes (calmer in Level 1 beginner environment)
+    const dustLimit = state.selectedLevel === 1 ? 18 : state.dust.length;
+    for (let i = 0; i < dustLimit; i++) {
+      const mote = state.dust[i];
       ctx.fillStyle = `rgba(255, 224, 170, ${mote.alpha})`;
       ctx.beginPath();
       ctx.arc(mote.x * w, mote.y * h, mote.size, 0, Math.PI * 2);
