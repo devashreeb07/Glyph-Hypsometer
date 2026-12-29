@@ -12,6 +12,8 @@
   const barometerPanel = document.getElementById("barometer-panel");
   const baroPressure = document.getElementById("baro-pressure");
   const baroAltitude = document.getElementById("baro-altitude");
+  const baroTargetElev = document.getElementById("baro-target-elev");
+  const baroTargetPress = document.getElementById("baro-target-press");
   const baroNode = document.getElementById("baro-node");
   const baroZone = document.getElementById("baro-zone");
   const gaugeNeedle = document.getElementById("gauge-needle");
@@ -44,6 +46,7 @@
     hoveredNodeIndex: -1,
     activeNodeIndex: -1,
     discoveredNodes: new Set(),
+    nodes: [],           // Predefined measurement nodes for current level
     tubeTemp: 20,        // °C (-10 to 80)
     pressureOffset: 0,   // hPa offset caused by heating/cooling
     keys: {
@@ -119,6 +122,20 @@
     return "APEX AIR";
   }
 
+  function buildLevelNodes(maxElev) {
+    // Five predefined measurement nodes scaled to the selected level height
+    const fractions = [0.85, 0.68, 0.50, 0.32, 0.14];
+    return GLYPHS.map((g, idx) => {
+      const targetElev = Math.round(maxElev * fractions[idx]);
+      return {
+        id: `N-${idx + 1}`,
+        relY: g.relY,
+        targetElevation: targetElev,
+        targetPressure: elevationToPressure(targetElev),
+      };
+    });
+  }
+
   function updateBarometer() {
     const elev = Math.max(0, Math.min(state.maxElevation, state.elevation));
     const ratio = state.maxElevation > 0 ? elev / state.maxElevation : 0;
@@ -128,8 +145,18 @@
     baroPressure.textContent = pressure.toFixed(1);
     baroAltitude.textContent = `${Math.round(elev)} m`;
     baroZone.textContent = getAirZone(ratio);
-    baroNode.textContent =
-      state.activeNodeIndex >= 0 ? `N-${state.activeNodeIndex + 1}` : "—";
+
+    const activeNode =
+      state.activeNodeIndex >= 0 ? state.nodes[state.activeNodeIndex] : null;
+    if (activeNode) {
+      baroNode.textContent = activeNode.id;
+      baroTargetElev.textContent = `${activeNode.targetElevation} m`;
+      baroTargetPress.textContent = `${activeNode.targetPressure.toFixed(1)} hPa`;
+    } else {
+      baroNode.textContent = "—";
+      baroTargetElev.textContent = "—";
+      baroTargetPress.textContent = "—";
+    }
 
     const pressureRatio = Math.max(0, Math.min(1, (pressure - 970) / 70));
     const angle = -70 + pressureRatio * 140;
@@ -181,7 +208,8 @@
     state.mode = "playing";
     state.elevation = 0;
     state.glyphs = 0;
-    state.activeNodeIndex = -1;
+    state.nodes = buildLevelNodes(state.maxElevation);
+    state.activeNodeIndex = 0;
     state.hoveredNodeIndex = -1;
     state.discoveredNodes.clear();
     state.tubeTemp = 20;
@@ -244,13 +272,10 @@
     canvas.addEventListener("click", () => {
       if (state.mode !== "playing" || state.hoveredNodeIndex < 0) return;
       state.activeNodeIndex = state.hoveredNodeIndex;
-      state.discoveredNodes.add(state.activeNodeIndex);
-      state.glyphs = state.discoveredNodes.size;
-
-      const m = getMonolithMetrics(state.width, state.height);
-      const gy = m.monoTop + m.monoH * GLYPHS[state.activeNodeIndex].relY;
-      const ratio = (m.scaleBottom - gy) / (m.scaleBottom - m.scaleTop);
-      state.elevation = Math.max(0, Math.min(state.maxElevation, ratio * state.maxElevation));
+      const node = state.nodes[state.activeNodeIndex];
+      if (node) {
+        state.elevation = node.targetElevation;
+      }
       updateHUD();
     });
 
@@ -297,7 +322,20 @@
       if (changed) {
         // 0.35 hPa per °C away from 20°C baseline
         state.pressureOffset = (state.tubeTemp - 20) * 0.35;
-        updateBarometer();
+
+        // Check if active measurement node pressure requirement is matched
+        const activeNode =
+          state.activeNodeIndex >= 0 ? state.nodes[state.activeNodeIndex] : null;
+        if (activeNode && !state.discoveredNodes.has(state.activeNodeIndex)) {
+          const currentPressure =
+            elevationToPressure(state.elevation) + state.pressureOffset;
+          if (Math.abs(currentPressure - activeNode.targetPressure) <= 0.8) {
+            state.discoveredNodes.add(state.activeNodeIndex);
+            state.glyphs = state.discoveredNodes.size;
+          }
+        }
+
+        updateHUD();
       } else if (tubeStatusEl.textContent !== "STABLE") {
         updateBarometer();
       }
