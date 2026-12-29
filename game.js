@@ -20,6 +20,9 @@
   const hudProgressVal = document.getElementById("hud-progress-val");
 
   const barometerPanel = document.getElementById("barometer-panel");
+  const objectivesPanel = document.getElementById("objectives-panel");
+  const objectivesTitle = document.getElementById("objectives-title");
+  const objectivesList = document.getElementById("objectives-list");
   const baroPressure = document.getElementById("baro-pressure");
   const baroAltitude = document.getElementById("baro-altitude");
   const baroTargetElev = document.getElementById("baro-target-elev");
@@ -148,12 +151,48 @@
     return "APEX AIR";
   }
 
+  function renderObjectives() {
+    if (!objectivesList) return;
+    objectivesTitle.textContent = `LEVEL ${state.selectedLevel} OBJECTIVES`;
+    const tol = state.selectedLevel === 1 ? 1.5 : 1.2;
+
+    objectivesList.innerHTML = "";
+    state.nodes.forEach((node, idx) => {
+      const isLocked = state.discoveredNodes.has(idx);
+      const isActive = idx === state.activeNodeIndex;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "obj-item" + (isLocked ? " locked" : isActive ? " active" : "");
+
+      const statusText = isLocked ? "LOCKED" : isActive ? "ACTIVE" : "PENDING";
+      btn.innerHTML = `
+        <span class="obj-main">
+          <span class="obj-title">${node.id} · ${node.targetElevation} m</span>
+          <span class="obj-meta">${node.targetPressure.toFixed(1)} hPa (±${tol.toFixed(1)})</span>
+        </span>
+        <span class="obj-badge">${statusText}</span>
+      `;
+
+      btn.addEventListener("click", () => {
+        if (state.mode !== "playing" || state.paused) return;
+        state.activeNodeIndex = idx;
+        state.elevation = node.targetElevation;
+        setFeedback(`TARGET ${node.id}: ${node.targetPressure.toFixed(1)} hPa (±${tol.toFixed(1)})`);
+        updateHUD();
+      });
+
+      objectivesList.appendChild(btn);
+    });
+  }
+
   function buildLevelNodes(maxElev) {
     // Level 1 uses simple, evenly spaced beginner targets with no disturbances
     const fractions =
       state.selectedLevel === 1
         ? [0.20, 0.40, 0.60, 0.80, 1.00]
         : [0.85, 0.68, 0.50, 0.32, 0.14];
+    const tol = state.selectedLevel === 1 ? 1.5 : 1.2;
     return GLYPHS.map((g, idx) => {
       const targetElev = Math.round(maxElev * fractions[idx]);
       return {
@@ -161,6 +200,7 @@
         relY: g.relY,
         targetElevation: targetElev,
         targetPressure: elevationToPressure(targetElev),
+        tolerance: tol,
       };
     });
   }
@@ -249,6 +289,7 @@
     hudProgressFill.style.width = `${progressPct.toFixed(1)}%`;
     hudProgressVal.textContent = `${doneNodes} / ${totalNodes}`;
 
+    renderObjectives();
     updateBarometer();
   }
 
@@ -266,6 +307,7 @@
     pauseModal.classList.add("hidden");
     hud.classList.add("hidden");
     barometerPanel.classList.add("hidden");
+    objectivesPanel.classList.add("hidden");
     controlsBar.classList.add("hidden");
   }
 
@@ -303,12 +345,21 @@
       elevationToPressure(state.elevation) + state.pressureOffset;
     const diff = currentPressure - activeNode.targetPressure;
 
-    const tolerance = state.selectedLevel === 1 ? 1.5 : 1.2;
+    const tolerance = activeNode.tolerance || (state.selectedLevel === 1 ? 1.5 : 1.2);
     if (Math.abs(diff) <= tolerance) {
       state.discoveredNodes.add(state.activeNodeIndex);
       state.glyphs = state.discoveredNodes.size;
       state.score += 200;
-      setFeedback(`${activeNode.id} LOCKED +200`);
+
+      // Advance to the next unlocked objective if one remains
+      const nextIdx = state.nodes.findIndex((_, i) => !state.discoveredNodes.has(i));
+      if (nextIdx >= 0) {
+        state.activeNodeIndex = nextIdx;
+        state.elevation = state.nodes[nextIdx].targetElevation;
+        setFeedback(`${activeNode.id} LOCKED +200 → NEXT ${state.nodes[nextIdx].id}`);
+      } else {
+        setFeedback(`LEVEL ${state.selectedLevel} COMPLETE! SCORE ${state.score}`);
+      }
       updateHUD();
     } else {
       const hint = diff < 0 ? "HEAT (W/↑)" : "COOL (S/↓)";
@@ -336,6 +387,7 @@
     pauseModal.classList.add("hidden");
     hud.classList.remove("hidden");
     barometerPanel.classList.remove("hidden");
+    objectivesPanel.classList.remove("hidden");
     controlsBar.classList.remove("hidden");
     if (state.selectedLevel === 1) {
       setFeedback("LEVEL 1: Match N-1 pressure (±1.5 hPa)");

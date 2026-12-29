@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Glyph Hypsometer</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
   <div id="game-container">
     <canvas id="game-canvas" aria-label="Glyph Hypsometer Game Canvas"></canvas>
@@ -46,21 +48,36 @@
       <div class="hud-meters">
         <div class="meter-chip">
           <span class="hud-label">HEAT</span>
-          <div class="meter-track"><div id="hud-heat-fill" class="meter-fill heat-fill"></div></div>
+          <div class="meter-track">
+            <div id="hud-heat-fill" class="meter-fill heat-fill"></div>
+          </div>
           <span id="hud-heat-val" class="meter-text">20°C</span>
         </div>
         <div class="meter-chip">
           <span class="hud-label">ENERGY</span>
-          <div class="meter-track"><div id="hud-energy-fill" class="meter-fill energy-fill"></div></div>
+          <div class="meter-track">
+            <div id="hud-energy-fill" class="meter-fill energy-fill"></div>
+          </div>
           <span id="hud-energy-val" class="meter-text">100%</span>
         </div>
         <div class="meter-chip">
           <span class="hud-label">PROGRESS</span>
-          <div class="meter-track"><div id="hud-progress-fill" class="meter-fill progress-fill"></div></div>
+          <div class="meter-track">
+            <div id="hud-progress-fill" class="meter-fill progress-fill"></div>
+          </div>
           <span id="hud-progress-val" class="meter-text">0 / 5</span>
         </div>
       </div>
     </header>
+
+    <!-- Level Objectives Panel (visible during gameplay) -->
+    <aside id="objectives-panel" class="hidden" aria-label="Measurement Objectives">
+      <div class="panel-header">
+        <span class="panel-dot"></span>
+        <span id="objectives-title" class="panel-title">LEVEL 1 OBJECTIVES</span>
+      </div>
+      <div id="objectives-list" class="objectives-list"></div>
+    </aside>
 
     <!-- Barometric Instrument Panel (visible during gameplay) -->
     <aside id="barometer-panel" class="hidden" aria-label="Barometric Instrument Panel">
@@ -123,7 +140,8 @@
           <span id="tube-status" class="tube-status">STABLE</span>
         </div>
         <div class="tube-layout">
-          <div class="tube-glass" role="meter" aria-label="Tube pressure level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <div class="tube-glass" role="meter" aria-label="Tube pressure level" aria-valuemin="0" aria-valuemax="100"
+            aria-valuenow="50">
             <div id="tube-fluid" class="tube-fluid"></div>
             <div class="tube-ticks" aria-hidden="true"></div>
           </div>
@@ -220,28 +238,35 @@
           <div class="guide-card">
             <h3 class="guide-heading">Elevation Measurement</h3>
             <p class="guide-text">
-              Move your pointer along the monolith face to sight elevation against the vertical hypsometer scale. Click any glowing glyph node (<code>N-1</code> to <code>N-5</code>) to select it as your active target.
+              Move your pointer along the monolith face to sight elevation against the vertical hypsometer scale. Click
+              any glowing glyph node (<code>N-1</code> to <code>N-5</code>) to select it as your active target.
             </p>
           </div>
 
           <div class="guide-card">
             <h3 class="guide-heading">Barometric Tube Operation</h3>
             <p class="guide-text">
-              The thermal tube alters pressure at <strong>0.35 hPa per °C</strong> relative to 20°C. Heating raises fluid level and pressure; cooling lowers them. Heating and cooling draw energy, which regenerates when idle.
+              The thermal tube alters pressure at <strong>0.35 hPa per °C</strong> relative to 20°C. Heating raises
+              fluid level and pressure; cooling lowers them. Heating and cooling draw energy, which regenerates when
+              idle.
             </p>
           </div>
 
           <div class="guide-card">
             <h3 class="guide-heading">Pressure Targets &amp; Range</h3>
             <p class="guide-text">
-              Each node displays its required pressure in the barometer panel. Match the reading within <strong>±1.2 hPa</strong> and confirm to lock the node (holding within <strong>±0.8 hPa</strong> locks it automatically).
+              Each node displays its required pressure in the barometer panel. Match the reading within <strong>±1.2
+                hPa</strong> and confirm to lock the node (holding within <strong>±0.8 hPa</strong> locks it
+              automatically).
             </p>
           </div>
 
           <div class="guide-card">
             <h3 class="guide-heading">Level Completion</h3>
             <p class="guide-text">
-              Calibrate all <strong>5 measurement nodes</strong> to complete the monolith tier (<strong>100 m</strong>, <strong>200 m</strong>, or <strong>300 m</strong>). Each locked glyph awards <strong>+200</strong> points and updates your progress bar.
+              Calibrate all <strong>5 measurement nodes</strong> to complete the monolith tier (<strong>100 m</strong>,
+              <strong>200 m</strong>, or <strong>300 m</strong>). Each locked glyph awards <strong>+200</strong> points
+              and updates your progress bar.
             </p>
           </div>
         </div>
@@ -265,4 +290,5 @@
 
   <script src="game.js"></script>
 </body>
+
 </html>
