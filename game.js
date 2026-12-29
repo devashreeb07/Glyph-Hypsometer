@@ -192,10 +192,12 @@
       btn.className = "obj-item" + (isLocked ? " locked" : isActive ? " active" : "");
 
       const statusText = isLocked ? "LOCKED" : isActive ? "ACTIVE" : "PENDING";
+      const nodeTol = node.tolerance || tol;
+      const challengeTag = node.challenge ? ` · ${node.challenge}` : "";
       btn.innerHTML = `
         <span class="obj-main">
-          <span class="obj-title">${node.id} · ${node.targetElevation} m</span>
-          <span class="obj-meta">${node.targetPressure.toFixed(1)} hPa (±${tol.toFixed(1)})</span>
+          <span class="obj-title">${node.id} · ${node.targetElevation} m${challengeTag}</span>
+          <span class="obj-meta">${node.targetPressure.toFixed(1)} hPa (±${nodeTol.toFixed(1)})</span>
         </span>
         <span class="obj-badge">${statusText}</span>
       `;
@@ -204,7 +206,7 @@
         if (state.mode !== "playing" || state.paused) return;
         state.activeNodeIndex = idx;
         state.elevation = node.targetElevation;
-        setFeedback(`TARGET ${node.id}: ${node.targetPressure.toFixed(1)} hPa (±${tol.toFixed(1)})`);
+        setFeedback(`TARGET ${node.id}: ${node.targetPressure.toFixed(1)} hPa (±${nodeTol.toFixed(1)})`);
         updateHUD();
       });
 
@@ -213,14 +215,47 @@
   }
 
   function buildLevelNodes(maxElev) {
-    // Level 1: even beginner targets; Level 2: Tide Reversal challenge; Level 3: Apex
-    const fractions =
-      state.selectedLevel === 1
-        ? [0.20, 0.40, 0.60, 0.80, 1.00]
-        : state.selectedLevel === 2
-          ? [0.18, 0.38, 0.56, 0.78, 0.96]
-          : [0.85, 0.68, 0.50, 0.32, 0.14];
-    const tol = state.selectedLevel === 1 ? 1.5 : 1.2;
+    // Level 1: even beginner targets
+    if (state.selectedLevel === 1) {
+      const fractions = [0.20, 0.40, 0.60, 0.80, 1.00];
+      return GLYPHS.map((g, idx) => {
+        const targetElev = Math.round(maxElev * fractions[idx]);
+        return {
+          id: `N-${idx + 1}`,
+          relY: g.relY,
+          targetElevation: targetElev,
+          targetPressure: elevationToPressure(targetElev),
+          tolerance: 1.5,
+          challenge: "",
+        };
+      });
+    }
+
+    // Level 2: distinct targets, varied acceptable ranges, and tide/wind challenges
+    if (state.selectedLevel === 2) {
+      const specs = [
+        { frac: 0.18, tol: 1.4, challenge: "Flood Tide" },
+        { frac: 0.38, tol: 1.2, challenge: "Ebb Tide" },
+        { frac: 0.56, tol: 1.1, challenge: "Wind Gust" },
+        { frac: 0.78, tol: 1.0, challenge: "Peak Shift" },
+        { frac: 0.96, tol: 0.9, challenge: "Storm Front" },
+      ];
+      return GLYPHS.map((g, idx) => {
+        const s = specs[idx];
+        const targetElev = Math.round(maxElev * s.frac);
+        return {
+          id: `N-${idx + 1}`,
+          relY: g.relY,
+          targetElevation: targetElev,
+          targetPressure: elevationToPressure(targetElev),
+          tolerance: s.tol,
+          challenge: s.challenge,
+        };
+      });
+    }
+
+    // Level 3: Apex Monolith
+    const fractions = [0.85, 0.68, 0.50, 0.32, 0.14];
     return GLYPHS.map((g, idx) => {
       const targetElev = Math.round(maxElev * fractions[idx]);
       return {
@@ -228,7 +263,8 @@
         relY: g.relY,
         targetElevation: targetElev,
         targetPressure: elevationToPressure(targetElev),
-        tolerance: tol,
+        tolerance: 1.2,
+        challenge: "",
       };
     });
   }
