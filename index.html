@@ -10,7 +10,7 @@
   <div id="game-container">
     <canvas id="game-canvas" aria-label="Glyph Hypsometer Game Canvas"></canvas>
 
-    <header id="hud" aria-live="polite">
+    <header id="hud" class="hidden" aria-live="polite">
       <div class="hud-item">
         <span class="hud-label">ELEVATION</span>
         <span id="hud-elevation" class="hud-value">0 m</span>
@@ -19,7 +19,61 @@
         <span class="hud-label">GLYPHS</span>
         <span id="hud-glyphs" class="hud-value">0</span>
       </div>
+      <div class="hud-item">
+        <span class="hud-label">LEVEL</span>
+        <span id="hud-level" class="hud-value">1</span>
+      </div>
+      <button id="btn-menu" class="hud-btn" type="button">MENU</button>
     </header>
+
+    <!-- Main Menu Overlay -->
+    <main id="main-menu" class="overlay" aria-label="Main Menu">
+      <div class="menu-panel">
+        <p class="menu-eyebrow">ANCIENT CARTOGRAPHY</p>
+        <h1 class="menu-title">GLYPH HYPSOMETER</h1>
+        <p class="menu-subtitle">Decode the glowing monolith and measure the elevation.</p>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="btn btn-primary" type="button">PLAY</button>
+          <button id="btn-instructions" class="btn btn-secondary" type="button">INSTRUCTIONS</button>
+        </div>
+
+        <section class="level-select" aria-label="Level Selection">
+          <h2 class="section-heading">SELECT LEVEL</h2>
+          <div class="level-grid">
+            <button class="level-card active" type="button" data-level="1" data-max="100">
+              <span class="level-num">I</span>
+              <span class="level-name">Sunspire Base</span>
+              <span class="level-meta">0 – 100 m</span>
+            </button>
+            <button class="level-card" type="button" data-level="2" data-max="200">
+              <span class="level-num">II</span>
+              <span class="level-name">Windswept Tier</span>
+              <span class="level-meta">0 – 200 m</span>
+            </button>
+            <button class="level-card" type="button" data-level="3" data-max="300">
+              <span class="level-num">III</span>
+              <span class="level-name">Apex Monolith</span>
+              <span class="level-meta">0 – 300 m</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Instructions Overlay -->
+    <section id="instructions-modal" class="overlay hidden" aria-label="Instructions">
+      <div class="menu-panel modal-panel">
+        <h2 class="modal-title">HOW TO PLAY</h2>
+        <ul class="instructions-list">
+          <li>Observe the glowing ancient glyphs carved along the sandstone monolith.</li>
+          <li>Use the vertical hypsometer elevation markings on the right edge to gauge height.</li>
+          <li>Select a level from the menu to challenge higher monolith tiers (100 m, 200 m, or 300 m).</li>
+          <li>Track your current elevation and discovered glyphs in the top-left HUD.</li>
+        </ul>
+        <button id="btn-back" class="btn btn-primary" type="button">BACK TO MENU</button>
+      </div>
+    </section>
   </div>
 
   <script src="game.js"></script>

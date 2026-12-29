@@ -4,10 +4,23 @@
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
 
+  const hud = document.getElementById("hud");
   const hudElevation = document.getElementById("hud-elevation");
   const hudGlyphs = document.getElementById("hud-glyphs");
+  const hudLevel = document.getElementById("hud-level");
+
+  const mainMenu = document.getElementById("main-menu");
+  const instructionsModal = document.getElementById("instructions-modal");
+  const btnPlay = document.getElementById("btn-play");
+  const btnInstructions = document.getElementById("btn-instructions");
+  const btnBack = document.getElementById("btn-back");
+  const btnMenu = document.getElementById("btn-menu");
+  const levelCards = document.querySelectorAll(".level-card");
 
   const state = {
+    mode: "menu",
+    selectedLevel: 1,
+    maxElevation: 100,
     width: 0,
     height: 0,
     dpr: 1,
@@ -59,6 +72,46 @@
   function updateHUD() {
     hudElevation.textContent = `${Math.round(state.elevation)} m`;
     hudGlyphs.textContent = `${state.glyphs}`;
+    hudLevel.textContent = `${state.selectedLevel}`;
+  }
+
+  function showMenu() {
+    state.mode = "menu";
+    mainMenu.classList.remove("hidden");
+    instructionsModal.classList.add("hidden");
+    hud.classList.add("hidden");
+  }
+
+  function showInstructions() {
+    mainMenu.classList.add("hidden");
+    instructionsModal.classList.remove("hidden");
+  }
+
+  function startGame() {
+    state.mode = "playing";
+    state.elevation = 0;
+    state.glyphs = 0;
+    mainMenu.classList.add("hidden");
+    instructionsModal.classList.add("hidden");
+    hud.classList.remove("hidden");
+    updateHUD();
+  }
+
+  function bindMenuEvents() {
+    btnPlay.addEventListener("click", startGame);
+    btnInstructions.addEventListener("click", showInstructions);
+    btnBack.addEventListener("click", showMenu);
+    btnMenu.addEventListener("click", showMenu);
+
+    levelCards.forEach((card) => {
+      card.addEventListener("click", () => {
+        levelCards.forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+        state.selectedLevel = Number(card.dataset.level) || 1;
+        state.maxElevation = Number(card.dataset.max) || 100;
+        updateHUD();
+      });
+    });
   }
 
   function update(dt) {
@@ -377,8 +430,8 @@
     const scaleTop = monoTop + 56;
     const scaleBottom = monoBottom - 44;
     const scaleX = right + 18;
-    const maxElevation = 300;
-    const step = 10;
+    const maxElevation = state.maxElevation;
+    const step = maxElevation <= 100 ? 5 : 10;
 
     ctx.strokeStyle = "rgba(246, 225, 190, 0.5)";
     ctx.lineWidth = 1.5;
@@ -394,7 +447,7 @@
     for (let m = 0; m <= maxElevation; m += step) {
       const t = m / maxElevation;
       const y = scaleBottom - t * (scaleBottom - scaleTop);
-      const isMajor = m % 50 === 0;
+      const isMajor = m % 50 === 0 || (maxElevation <= 100 && m % 25 === 0);
       const tickLen = isMajor ? 14 : 6;
 
       ctx.strokeStyle = isMajor
@@ -480,6 +533,7 @@
     state.dust = createDustMotes(48);
     resize();
     updateHUD();
+    bindMenuEvents();
     window.addEventListener("resize", resize);
     requestAnimationFrame(loop);
   }
