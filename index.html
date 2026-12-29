@@ -142,6 +142,39 @@
       </div>
     </aside>
 
+    <!-- Controls Indicator Bar (visible during gameplay) -->
+    <footer id="controls-bar" class="hidden" aria-label="Game Controls">
+      <button id="ctrl-heat" class="ctrl-btn" type="button">
+        <kbd>W</kbd><kbd>↑</kbd> <span>HEAT</span>
+      </button>
+      <button id="ctrl-cool" class="ctrl-btn" type="button">
+        <kbd>S</kbd><kbd>↓</kbd> <span>COOL</span>
+      </button>
+      <button id="ctrl-confirm" class="ctrl-btn ctrl-confirm" type="button">
+        <kbd>ENTER</kbd> <span>CONFIRM</span>
+      </button>
+      <button id="ctrl-pause" class="ctrl-btn" type="button">
+        <kbd>P</kbd> <span>PAUSE</span>
+      </button>
+      <button id="ctrl-restart" class="ctrl-btn" type="button">
+        <kbd>R</kbd> <span>RESTART</span>
+      </button>
+      <span id="ctrl-feedback" class="ctrl-feedback" aria-live="polite"></span>
+    </footer>
+
+    <!-- Pause Overlay -->
+    <section id="pause-modal" class="overlay hidden" aria-label="Paused">
+      <div class="menu-panel modal-panel">
+        <h2 class="modal-title">PAUSED</h2>
+        <p class="menu-subtitle">Take a breath and check your readings.</p>
+        <div class="menu-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+          <button id="btn-restart-pause" class="btn btn-secondary" type="button">RESTART</button>
+          <button id="btn-menu-pause" class="btn btn-secondary" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Main Menu Overlay -->
     <main id="main-menu" class="overlay" aria-label="Main Menu">
       <div class="menu-panel">

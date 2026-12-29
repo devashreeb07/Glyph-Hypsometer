@@ -33,6 +33,19 @@
   const tubeDeltaEl = document.getElementById("tube-delta");
   const tubeStatusEl = document.getElementById("tube-status");
 
+  const controlsBar = document.getElementById("controls-bar");
+  const ctrlHeat = document.getElementById("ctrl-heat");
+  const ctrlCool = document.getElementById("ctrl-cool");
+  const ctrlConfirm = document.getElementById("ctrl-confirm");
+  const ctrlPause = document.getElementById("ctrl-pause");
+  const ctrlRestart = document.getElementById("ctrl-restart");
+  const ctrlFeedback = document.getElementById("ctrl-feedback");
+
+  const pauseModal = document.getElementById("pause-modal");
+  const btnResume = document.getElementById("btn-resume");
+  const btnRestartPause = document.getElementById("btn-restart-pause");
+  const btnMenuPause = document.getElementById("btn-menu-pause");
+
   const mainMenu = document.getElementById("main-menu");
   const instructionsModal = document.getElementById("instructions-modal");
   const btnPlay = document.getElementById("btn-play");
@@ -43,6 +56,7 @@
 
   const state = {
     mode: "menu",
+    paused: false,
     selectedLevel: 1,
     maxElevation: 100,
     width: 0,
@@ -235,12 +249,21 @@
     updateBarometer();
   }
 
+  function setFeedback(msg) {
+    ctrlFeedback.textContent = msg;
+  }
+
   function showMenu() {
     state.mode = "menu";
+    state.paused = false;
+    state.keys.heat = false;
+    state.keys.cool = false;
     mainMenu.classList.remove("hidden");
     instructionsModal.classList.add("hidden");
+    pauseModal.classList.add("hidden");
     hud.classList.add("hidden");
     barometerPanel.classList.add("hidden");
+    controlsBar.classList.add("hidden");
   }
 
   function showInstructions() {
@@ -248,8 +271,50 @@
     instructionsModal.classList.remove("hidden");
   }
 
+  function togglePause() {
+    if (state.mode !== "playing") return;
+    state.paused = !state.paused;
+    if (state.paused) {
+      state.keys.heat = false;
+      state.keys.cool = false;
+      pauseModal.classList.remove("hidden");
+      setFeedback("PAUSED");
+    } else {
+      pauseModal.classList.add("hidden");
+      setFeedback("");
+    }
+  }
+
+  function confirmMeasurement() {
+    if (state.mode !== "playing" || state.paused) return;
+    const activeNode =
+      state.activeNodeIndex >= 0 ? state.nodes[state.activeNodeIndex] : null;
+    if (!activeNode) return;
+
+    if (state.discoveredNodes.has(state.activeNodeIndex)) {
+      setFeedback(`${activeNode.id} ALREADY LOCKED`);
+      return;
+    }
+
+    const currentPressure =
+      elevationToPressure(state.elevation) + state.pressureOffset;
+    const diff = currentPressure - activeNode.targetPressure;
+
+    if (Math.abs(diff) <= 1.2) {
+      state.discoveredNodes.add(state.activeNodeIndex);
+      state.glyphs = state.discoveredNodes.size;
+      state.score += 200;
+      setFeedback(`${activeNode.id} LOCKED +200`);
+      updateHUD();
+    } else {
+      const hint = diff < 0 ? "HEAT (W/↑)" : "COOL (S/↓)";
+      setFeedback(`OFF BY ${Math.abs(diff).toFixed(1)} hPa — ${hint}`);
+    }
+  }
+
   function startGame() {
     state.mode = "playing";
+    state.paused = false;
     state.elevation = 0;
     state.glyphs = 0;
     state.score = 0;
@@ -264,8 +329,11 @@
     state.keys.cool = false;
     mainMenu.classList.add("hidden");
     instructionsModal.classList.add("hidden");
+    pauseModal.classList.add("hidden");
     hud.classList.remove("hidden");
     barometerPanel.classList.remove("hidden");
+    controlsBar.classList.remove("hidden");
+    setFeedback("");
     updateHUD();
   }
 
@@ -325,19 +393,34 @@
       updateHUD();
     });
 
-    // Keyboard controls for barometric tube heating & cooling
+    // Keyboard controls for barometric tube, confirm, pause, and restart
     window.addEventListener("keydown", (e) => {
       if (state.mode !== "playing") return;
-      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === "+" || e.key === "=") {
+
+      if (e.key === "p" || e.key === "P" || e.key === "Escape") {
+        e.preventDefault();
+        togglePause();
+        return;
+      }
+
+      if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        startGame();
+        setFeedback("RESTARTED");
+        return;
+      }
+
+      if (state.paused) return;
+
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        confirmMeasurement();
+      } else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === "+" || e.key === "=") {
         e.preventDefault();
         state.keys.heat = true;
       } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S" || e.key === "-") {
         e.preventDefault();
         state.keys.cool = true;
-      } else if (e.key === "r" || e.key === "R") {
-        state.tubeTemp = 20;
-        state.pressureOffset = 0;
-        updateBarometer();
       }
     });
 
@@ -348,13 +431,45 @@
         state.keys.cool = false;
       }
     });
+
+    // Mouse / touch controls for on-screen control indicators
+    const bindHold = (el, keyName) => {
+      const start = (ev) => {
+        ev.preventDefault();
+        if (state.mode === "playing" && !state.paused) state.keys[keyName] = true;
+      };
+      const stop = () => {
+        state.keys[keyName] = false;
+      };
+      el.addEventListener("mousedown", start);
+      el.addEventListener("touchstart", start, { passive: false });
+      window.addEventListener("mouseup", stop);
+      window.addEventListener("touchend", stop);
+      el.addEventListener("mouseleave", stop);
+    };
+
+    bindHold(ctrlHeat, "heat");
+    bindHold(ctrlCool, "cool");
+    ctrlConfirm.addEventListener("click", confirmMeasurement);
+    ctrlPause.addEventListener("click", togglePause);
+    ctrlRestart.addEventListener("click", () => {
+      startGame();
+      setFeedback("RESTARTED");
+    });
+
+    btnResume.addEventListener("click", togglePause);
+    btnRestartPause.addEventListener("click", () => {
+      startGame();
+      setFeedback("RESTARTED");
+    });
+    btnMenuPause.addEventListener("click", showMenu);
   }
 
   function update(dt) {
     state.elapsed += dt;
 
     // Barometric tube heating & cooling simulation
-    if (state.mode === "playing") {
+    if (state.mode === "playing" && !state.paused) {
       const rate = 28; // °C per second
       let changed = false;
       if (state.keys.heat && !state.keys.cool && state.energy > 0) {
