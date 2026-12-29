@@ -209,6 +209,31 @@
       </div>
     </section>
 
+    <!-- Game Over Overlay -->
+    <section id="gameover-modal" class="overlay hidden" aria-label="Game Over">
+      <div class="menu-panel complete-panel">
+        <p class="menu-eyebrow">CALIBRATION FAILED</p>
+        <h2 class="modal-title">GAME OVER</h2>
+        <p id="gameover-reason" class="menu-subtitle">Energy depleted before all measurements were locked.</p>
+
+        <div class="complete-stats">
+          <div class="complete-stat">
+            <span class="hud-label">SCORE</span>
+            <span id="gameover-score" class="complete-value">0</span>
+          </div>
+          <div class="complete-stat">
+            <span class="hud-label">MEASUREMENTS</span>
+            <span id="gameover-measurements" class="complete-value">0 / 5</span>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-retry" class="btn btn-primary" type="button">TRY AGAIN</button>
+          <button id="btn-menu-gameover" class="btn btn-secondary" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Level Completion Overlay -->
     <section id="complete-modal" class="overlay hidden" aria-label="Level Complete">
       <div class="menu-panel complete-panel">

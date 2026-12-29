@@ -71,6 +71,13 @@
   const levelCard3 = document.getElementById("level-card-3");
   const level3Meta = document.getElementById("level-3-meta");
 
+  const gameoverModal = document.getElementById("gameover-modal");
+  const gameoverReason = document.getElementById("gameover-reason");
+  const gameoverScore = document.getElementById("gameover-score");
+  const gameoverMeasurements = document.getElementById("gameover-measurements");
+  const btnRetry = document.getElementById("btn-retry");
+  const btnMenuGameover = document.getElementById("btn-menu-gameover");
+
   const mainMenu = document.getElementById("main-menu");
   const instructionsModal = document.getElementById("instructions-modal");
   const btnPlay = document.getElementById("btn-play");
@@ -434,6 +441,7 @@
     instructionsModal.classList.add("hidden");
     pauseModal.classList.add("hidden");
     completeModal.classList.add("hidden");
+    gameoverModal.classList.add("hidden");
     hud.classList.add("hidden");
     barometerPanel.classList.add("hidden");
     objectivesPanel.classList.add("hidden");
@@ -478,6 +486,17 @@
       levelCard3.setAttribute("aria-disabled", "true");
       level3Meta.textContent = "Locked · Complete II";
     }
+  }
+
+  function triggerGameOver(reason) {
+    state.keys.heat = false;
+    state.keys.cool = false;
+    const totalNodes = state.nodes.length || GLYPHS.length;
+    gameoverReason.textContent = reason;
+    gameoverScore.textContent = `${state.score}`;
+    gameoverMeasurements.textContent = `${state.discoveredNodes.size} / ${totalNodes}`;
+    hudState.textContent = "GAME OVER";
+    gameoverModal.classList.remove("hidden");
   }
 
   function showLevelComplete() {
@@ -610,6 +629,7 @@
     instructionsModal.classList.add("hidden");
     pauseModal.classList.add("hidden");
     completeModal.classList.add("hidden");
+    gameoverModal.classList.add("hidden");
     hud.classList.remove("hidden");
     barometerPanel.classList.remove("hidden");
     objectivesPanel.classList.remove("hidden");
@@ -768,13 +788,20 @@
 
     btnReplayLevel.addEventListener("click", startGame);
     btnMenuComplete.addEventListener("click", showMenu);
+    btnRetry.addEventListener("click", startGame);
+    btnMenuGameover.addEventListener("click", showMenu);
   }
 
   function update(dt) {
     state.elapsed += dt;
 
     // Barometric tube heating & cooling simulation
-    if (state.mode === "playing" && !state.paused && completeModal.classList.contains("hidden")) {
+    if (
+      state.mode === "playing" &&
+      !state.paused &&
+      completeModal.classList.contains("hidden") &&
+      gameoverModal.classList.contains("hidden")
+    ) {
       state.levelTime += dt;
 
       // Levels 2 & 3: Alternating Flood (rising) and Ebb (falling) tide intervals
@@ -835,6 +862,11 @@
       } else if (state.energy < 100) {
         state.energy = Math.min(100, state.energy + 10 * dt);
         changed = true;
+      }
+
+      if (state.energy <= 0 && (state.keys.heat || state.keys.cool)) {
+        triggerGameOver("Energy depleted before all measurements were locked.");
+        return;
       }
 
       if (changed) {
