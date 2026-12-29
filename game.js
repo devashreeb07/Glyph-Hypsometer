@@ -29,6 +29,8 @@
   const baroTargetPress = document.getElementById("baro-target-press");
   const baroNode = document.getElementById("baro-node");
   const baroZone = document.getElementById("baro-zone");
+  const tideRow = document.getElementById("tide-row");
+  const baroTide = document.getElementById("baro-tide");
   const gaugeNeedle = document.getElementById("gauge-needle");
   const gaugeArc = document.getElementById("gauge-arc");
   const tubeFluid = document.getElementById("tube-fluid");
@@ -90,6 +92,7 @@
     attempts: 0,         // total confirmation attempts
     tubeTemp: 20,        // °C (-10 to 80)
     pressureOffset: 0,   // hPa offset caused by heating/cooling
+    tideOffset: 0,       // hPa offset caused by Level 2 tide reversal
     keys: {
       heat: false,
       cool: false,
@@ -199,11 +202,13 @@
   }
 
   function buildLevelNodes(maxElev) {
-    // Level 1 uses simple, evenly spaced beginner targets with no disturbances
+    // Level 1: even beginner targets; Level 2: Tide Reversal challenge; Level 3: Apex
     const fractions =
       state.selectedLevel === 1
         ? [0.20, 0.40, 0.60, 0.80, 1.00]
-        : [0.85, 0.68, 0.50, 0.32, 0.14];
+        : state.selectedLevel === 2
+          ? [0.18, 0.38, 0.56, 0.78, 0.96]
+          : [0.85, 0.68, 0.50, 0.32, 0.14];
     const tol = state.selectedLevel === 1 ? 1.5 : 1.2;
     return GLYPHS.map((g, idx) => {
       const targetElev = Math.round(maxElev * fractions[idx]);
@@ -221,7 +226,16 @@
     const elev = Math.max(0, Math.min(state.maxElevation, state.elevation));
     const ratio = state.maxElevation > 0 ? elev / state.maxElevation : 0;
     const basePressure = elevationToPressure(elev);
-    const pressure = basePressure + state.pressureOffset;
+    const pressure = basePressure + state.pressureOffset + state.tideOffset;
+
+    if (state.selectedLevel === 2) {
+      tideRow.classList.remove("hidden");
+      const tideSign = state.tideOffset > 0.04 ? "+" : "";
+      const tidePhase = Math.cos(state.elapsed * 0.45) >= 0 ? "↑" : "↓";
+      baroTide.textContent = `${tideSign}${state.tideOffset.toFixed(1)} hPa ${tidePhase}`;
+    } else {
+      tideRow.classList.add("hidden");
+    }
 
     baroPressure.textContent = pressure.toFixed(1);
     baroAltitude.textContent = `${Math.round(elev)} m`;
@@ -266,7 +280,8 @@
   }
 
   function updateHUD() {
-    const pressure = elevationToPressure(state.elevation) + state.pressureOffset;
+    const pressure =
+      elevationToPressure(state.elevation) + state.pressureOffset + state.tideOffset;
     const activeNode =
       state.activeNodeIndex >= 0 ? state.nodes[state.activeNodeIndex] : null;
     const totalNodes = state.nodes.length || GLYPHS.length;
@@ -391,7 +406,7 @@
 
     state.attempts += 1;
     const currentPressure =
-      elevationToPressure(state.elevation) + state.pressureOffset;
+      elevationToPressure(state.elevation) + state.pressureOffset + state.tideOffset;
     const diff = currentPressure - activeNode.targetPressure;
 
     const tolerance = activeNode.tolerance || (state.selectedLevel === 1 ? 1.5 : 1.2);
@@ -432,6 +447,7 @@
     state.discoveredNodes.clear();
     state.tubeTemp = 20;
     state.pressureOffset = 0;
+    state.tideOffset = 0;
     state.keys.heat = false;
     state.keys.cool = false;
     mainMenu.classList.add("hidden");
@@ -444,6 +460,8 @@
     controlsBar.classList.remove("hidden");
     if (state.selectedLevel === 1) {
       setFeedback("LEVEL 1: Match N-1 pressure (±1.5 hPa)");
+    } else if (state.selectedLevel === 2) {
+      setFeedback("LEVEL 2: Tide Reversal — compensate for shifting pressure");
     } else {
       setFeedback("");
     }
@@ -598,8 +616,16 @@
     // Barometric tube heating & cooling simulation
     if (state.mode === "playing" && !state.paused && completeModal.classList.contains("hidden")) {
       state.levelTime += dt;
+
+      // Level 2: Tide Reversal environmental pressure wave
+      if (state.selectedLevel === 2) {
+        state.tideOffset = Math.sin(state.elapsed * 0.45) * 2.2;
+      } else {
+        state.tideOffset = 0;
+      }
+
       const rate = 28; // °C per second
-      let changed = false;
+      let changed = state.selectedLevel === 2;
       if (state.keys.heat && !state.keys.cool && state.energy > 0) {
         state.tubeTemp = Math.min(80, state.tubeTemp + rate * dt);
         state.energy = Math.max(0, state.energy - 14 * dt);
@@ -622,7 +648,7 @@
           state.activeNodeIndex >= 0 ? state.nodes[state.activeNodeIndex] : null;
         if (activeNode && !state.discoveredNodes.has(state.activeNodeIndex)) {
           const currentPressure =
-            elevationToPressure(state.elevation) + state.pressureOffset;
+            elevationToPressure(state.elevation) + state.pressureOffset + state.tideOffset;
           if (Math.abs(currentPressure - activeNode.targetPressure) <= 0.8) {
             state.discoveredNodes.add(state.activeNodeIndex);
             state.glyphs = state.discoveredNodes.size;
@@ -1130,6 +1156,34 @@
     ctx.restore();
   }
 
+  function drawTideOverlay(w, h) {
+    if (state.selectedLevel !== 2) return;
+    const waveRatio = (state.tideOffset + 2.2) / 4.4; // 0..1
+    const baseLevel = h * (0.86 - waveRatio * 0.14);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 24) {
+      const y = baseLevel + Math.sin(x * 0.012 + state.elapsed * 1.8) * 8;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(0, baseLevel - 10, 0, h);
+    grad.addColorStop(0, "rgba(94, 231, 210, 0.28)");
+    grad.addColorStop(0.5, "rgba(40, 130, 128, 0.22)");
+    grad.addColorStop(1, "rgba(18, 52, 58, 0.34)");
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(130, 245, 226, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function render() {
     const { width: w, height: h } = state;
     ctx.clearRect(0, 0, w, h);
@@ -1138,6 +1192,7 @@
     drawMesas(w, h);
     drawDunes(w, h);
     drawAncientRuins(w, h);
+    drawTideOverlay(w, h);
     drawMonolith(w, h);
     drawMeasurementInterface(w, h);
     drawAtmosphere(w, h);
